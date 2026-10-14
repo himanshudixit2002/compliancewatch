@@ -30,9 +30,20 @@ export interface FixtureUser {
   sessionVersion: number;
 }
 
+export interface FixtureDataRequest {
+  id: string;
+  tenantId: string;
+  kind: "export" | "deletion";
+  reason: string;
+  requestedAt: string;
+  status: "received" | "in_progress" | "completed";
+}
+
 export interface IdentityFixture extends FakeFetch {
   tenants: Map<string, FixtureTenant>;
   users: Map<string, FixtureUser>;
+  /** The tenants' data requests, as the data-request routes record and list them. */
+  dataRequests: Map<string, FixtureDataRequest>;
   /** A provider token for the contact, as the dev route would sign it. */
   providerToken(contact: { email?: string; phone?: string }, aal?: "aal1" | "aal2"): string;
   /** Makes a user exist, as a persona or an invitation would. */
@@ -92,11 +103,13 @@ export function fakeIdentity(
 ): IdentityFixture {
   const tenants = new Map<string, FixtureTenant>();
   const users = new Map<string, FixtureUser>();
+  const dataRequests = new Map<string, FixtureDataRequest>();
   const requests: RecordedRequest[] = [];
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
   const fixture: IdentityFixture = {
     tenants,
     users,
+    dataRequests,
     requests,
     headerMode: options.headerMode ?? false,
     fetchImpl: async () => new Response(null, { status: 500 }),
@@ -327,6 +340,75 @@ export function fakeIdentity(
         email: user.email,
         phone: user.phone,
         display_name: user.displayName,
+      });
+    }
+    if (path === "/v1/identity/data-requests" || path.startsWith("/v1/identity/data-requests/")) {
+      const bearer = bearerUser(request);
+      if (bearer instanceof Response) return bearer;
+      const { user } = bearer;
+      const tenant = tenants.get(user.tenantId) as FixtureTenant;
+      if (!user.roles.some((role) => ["owner", "ca_admin"].includes(role))) {
+        return problem(
+          403,
+          "auth-forbidden",
+          "data requests are made by the tenant's owner or CA admin",
+        );
+      }
+      const deadline = (requestedAt: string) =>
+        new Date(Date.parse(requestedAt) + 30 * 86_400_000).toISOString();
+      const requestOut = (item: FixtureDataRequest) => ({
+        id: item.id,
+        kind: item.kind,
+        source: "self_service",
+        reason: item.reason,
+        requested_at: item.requestedAt,
+        deadline_at: deadline(item.requestedAt),
+        status: item.status,
+        overdue: false,
+        services_done: ["identity"],
+        services_pending: item.kind === "export" ? ["profile"] : ["profile", "notification"],
+        completed_at: null,
+        erasure_pass: item.kind === "deletion" ? 1 : null,
+        second_pass_at: null,
+        second_pass_done: [],
+      });
+      const mine = [...dataRequests.values()].filter((item) => item.tenantId === tenant.id);
+      if (request.method === "POST" && path === "/v1/identity/data-requests") {
+        if (tenant.status === "deletion_requested") return problem(403, "identity-tenant-deleting");
+        const kind = body.kind === "deletion" ? "deletion" : "export";
+        const made: FixtureDataRequest = {
+          id: randomUUID(),
+          tenantId: tenant.id,
+          kind,
+          reason: typeof body.reason === "string" ? body.reason : "",
+          requestedAt: new Date(now() * 1000).toISOString(),
+          status: "received",
+        };
+        dataRequests.set(made.id, made);
+        if (kind === "deletion") tenant.status = "deletion_requested";
+        return jsonResponse(201, requestOut(made));
+      }
+      if (request.method === "GET" && path === "/v1/identity/data-requests") {
+        return jsonResponse(200, {
+          items: [...mine]
+            .sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt))
+            .map(requestOut),
+        });
+      }
+      const match = /^\/v1\/identity\/data-requests\/([^/]+)(\/export)?$/.exec(path);
+      const found = match === null ? undefined : dataRequests.get(match[1] as string);
+      if (match === null || found === undefined || found.tenantId !== tenant.id) {
+        return problem(404, "identity-data-request-not-found");
+      }
+      if (match[2] === undefined) return jsonResponse(200, requestOut(found));
+      if (found.kind !== "export") return problem(409, "identity-export-not-ready");
+      return new Response(JSON.stringify({ request_id: found.id, sections: [] }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "content-disposition": `attachment; filename="compliancewatch-export-${found.id}.json"`,
+          "cache-control": "no-store",
+        },
       });
     }
     if (path === "/v1/identity/users" || path.startsWith("/v1/identity/users/")) {

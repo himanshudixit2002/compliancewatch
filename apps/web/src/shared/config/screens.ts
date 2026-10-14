@@ -456,9 +456,11 @@ const SCREEN_LIST = [
     roles: TENANT_ADMINS,
     uses: [uses("identity", "GET", "/v1/identity/data-requests/{request_id}/export")],
     awaits: [DATA_EXPORT],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["data-rights.spec.ts"],
     guideRef: "16",
+    notes:
+      "Streams the bundle identity assembles for an export request as a file, named by the request id, never cached; a request that is not an export is a 409 problem.",
   },
   // ---- account ----------------------------------------------------------------------------
   {
@@ -1057,12 +1059,13 @@ const SCREEN_LIST = [
       servicesTrack("WP24", "identity", "GET", "/v1/identity/data-requests/{request_id}"),
       DATA_EXPORT,
     ],
-    status: "ready",
-    preview: "PrivacyRightsSection",
-    e2e: [],
+    status: "live",
+    e2e: ["data-rights.spec.ts", "a11y.spec.ts"],
     guideRef: "16 DPDP; G37",
     nav: { group: "settings", order: 5 },
     parent: "owner.settings",
+    notes:
+      "A copy of the tenant's data (asked for with a reason, downloaded through the export handler) and its deletion (the tenant's name typed back and a reason; sign-in refused at once, the app shell carrying the notice until the session ends), with every request's status, deadline, overdue mark and the services still to answer.",
   },
   {
     id: "owner.settings.team",

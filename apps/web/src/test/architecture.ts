@@ -230,7 +230,6 @@ export const PARKED_FEATURES: Readonly<Record<string, readonly string[]>> = {
   "admin-error-reports": ["admin.error-reports"],
   "admin-qa-triage": ["admin.qa-triage"],
   "admin-tenants": ["admin.tenants"],
-  "settings-data-rights": ["owner.settings.data-rights"],
 };
 
 /** The feature folders (their names under features/) that a file of the app layer imports. */
