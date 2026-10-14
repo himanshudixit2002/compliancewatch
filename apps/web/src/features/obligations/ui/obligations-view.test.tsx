@@ -59,6 +59,7 @@ function renderView(model: ObligationListView, severalNodes = true) {
       pageHref="/b/x/obligations"
       statusOptions={statusFilterOptions()}
       severalNodes={severalNodes}
+      reports={{ rows: [], enabled: false, unavailable: false, more: false }}
     />,
   );
 }
@@ -115,6 +116,7 @@ describe("ObligationsView", () => {
         header={HEADER}
         pageHref="/b/x/obligations"
         statusOptions={statusFilterOptions()}
+        reports={{ rows: [], enabled: false, unavailable: false, more: false }}
         severalNodes
       />,
     );

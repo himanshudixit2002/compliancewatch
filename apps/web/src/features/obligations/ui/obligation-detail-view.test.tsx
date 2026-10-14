@@ -18,6 +18,7 @@ import { ObligationDetailView } from "./obligation-detail-view";
 import type { TrackingAction } from "./tracking-form";
 
 const action: TrackingAction = vi.fn(async () => ({ status: "idle" as const }));
+const reportAction = vi.fn(async () => ({ status: "idle" as const }));
 const HEADER = {
   crumbs: [{ id: "owner.obligation", href: "/b/x/obligations/y", label: "Example return 1" }],
   tabs: [],
@@ -40,13 +41,16 @@ function renderView(
       header={HEADER}
       listHref="/b/x/obligations"
       viewerId={USER_ID}
-      actions={{ status: action, assign: action, comment: action }}
+      actions={{ status: action, assign: action, comment: action, report: reportAction }}
       keys={{
         status: "00000000-0000-4000-8000-00000000c0c1",
         assign: "00000000-0000-4000-8000-00000000c0c2",
         comment: "00000000-0000-4000-8000-00000000c0c3",
+        report: "00000000-0000-4000-8000-00000000c0c4",
       }}
       assignee={{ mode: { kind: "id", note: "Example note on giving it by id." }, text: "Nobody" }}
+      reports={{ rows: [], enabled: false, unavailable: false, more: false }}
+      categories={[{ value: "due_date", label: "The due date" }]}
     />,
   );
 }

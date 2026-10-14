@@ -299,6 +299,11 @@ describe("rulebookWrites", () => {
         highImpact: false,
         reason: null,
       }),
+      await port.decideErrorReport(EXAMPLE_TASK_ID, {
+        outcome: "rejected",
+        notes: "",
+        correctingRuleVersionId: null,
+      }),
     ];
     for (const result of results) {
       if (result.ok) throw new Error("expected a refusal");

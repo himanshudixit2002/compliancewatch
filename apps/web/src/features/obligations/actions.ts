@@ -1,19 +1,28 @@
 "use server";
 
 import { z } from "zod";
+import { REPORTS_DISABLED } from "@/entities/error-report/types";
 import { idempotencyHeaders } from "@/server/api/idempotency";
 import { afterMutation } from "@/server/cache";
 import { requireScreenSession } from "@/server/dal";
-import { toActionState, type Result } from "@/server/result";
+import { isServiceFlagEnabled } from "@/server/flags";
+import { isProblem, toActionState, type Result } from "@/server/result";
 import type { Replayable } from "@/server/api/idempotency";
 import { hrefFor, screenById } from "@/shared/config/screens";
 import { t } from "@/shared/i18n";
-import { actionSuccess, fieldFailure, type ActionState } from "@/shared/lib/action-state";
+import {
+  actionFailure,
+  actionSuccess,
+  fieldFailure,
+  type ActionState,
+} from "@/shared/lib/action-state";
 import { isUuid } from "@/shared/lib/identifiers";
 import { obligationsGateway } from "./gateway";
 import { readMonth } from "./model/calendar";
+import { parseReportForm } from "./model/error-reports";
 import { findFirstObligation, getCalendar } from "./queries";
 import type { CalendarMonthAnswer } from "./ui/calendar-shared";
+import { REPORT_FIELDS, type ReportResult } from "./ui/report-error-shared";
 import {
   ASSIGN_TO_ME,
   ASSIGN_TO_NOBODY,
@@ -212,4 +221,45 @@ export async function loadCalendarMonth(
       cut: calendar.cut,
     },
   };
+}
+
+/**
+ * Reports an error in the obligation to the regulatory team: the page's gate again, the flag as
+ * the web server reads it (off, nothing is sent and the form says the report is not available),
+ * the form's shape (a category the contract names, a description of 1 to 2,000 characters),
+ * then `POST /v1/obligation/obligations/{id}/error-reports` with the Idempotency-Key the dialog
+ * carries. The service's 404 `obligation-error-reports-disabled` is said the same way as the
+ * flag being off; a replay is said in words.
+ */
+export async function reportObligationError(
+  _state: ActionState<ReportResult>,
+  formData: FormData,
+): Promise<ActionState<ReportResult>> {
+  const businessId = text(formData, REPORT_FIELDS.businessId);
+  const obligationId = text(formData, REPORT_FIELDS.obligationId);
+  const session = await requireScreenSession(SCREEN, { businessId, obligationId });
+  if (!isUuid(businessId) || !isUuid(obligationId)) {
+    return fieldFailure({ [REPORT_FIELDS.obligationId]: [t("obligation.form.badIds")] });
+  }
+  if (!(await isServiceFlagEnabled("obligation.error_reports", { tenantId: session.tenantId }))) {
+    return actionFailure(t("reportError.notAvailable"));
+  }
+  const parsed = parseReportForm(formData, REPORT_FIELDS);
+  if (!parsed.ok) return fieldFailure(parsed.fieldErrors);
+  const result = await obligationsGateway({ session }).reportError(
+    obligationId,
+    { category: parsed.category, description: parsed.description },
+    idempotencyHeaders(formData, "obligation.report-error"),
+  );
+  if (!result.ok) {
+    if (isProblem(result.error, REPORTS_DISABLED))
+      return actionFailure(t("reportError.notAvailable"));
+    return toActionState(result);
+  }
+  refreshPages(businessId, obligationId);
+  const { value, replayed } = result.value;
+  const message = replayed
+    ? `${t("reportError.sent")} ${t("obligation.form.replayed")}`
+    : t("reportError.sent");
+  return actionSuccess({ message, replayed, reportId: value.id }, message);
 }

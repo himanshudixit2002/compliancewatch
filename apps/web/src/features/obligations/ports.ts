@@ -8,6 +8,7 @@ import type {
   ObligationStatus,
   StatusChange,
 } from "@/entities/obligation/types";
+import type { ErrorReport, ErrorReportPage, NewErrorReport } from "@/entities/error-report/types";
 import type { ClauseDetail } from "@/entities/rulebook/types";
 import type { Replayable } from "@/server/api/idempotency";
 import type { Result } from "@/server/result";
@@ -75,4 +76,23 @@ export interface TeamMember {
 /** And the tenant's active users, which only a tenant admin may read. */
 export interface TeamPort {
   members(): Promise<Result<readonly TeamMember[]>>;
+}
+
+export interface ErrorReportsQuery {
+  limit: number;
+  cursor?: string;
+}
+
+/**
+ * And the error reports: one sent about an obligation with the form's Idempotency-Key (the
+ * obligation service answers 404 obligation-error-reports-disabled while its flag is off for the
+ * tenant), and the tenant's reports newest first, a page at a time.
+ */
+export interface ErrorReportsPort {
+  reportError(
+    obligationId: string,
+    input: NewErrorReport,
+    headers: WriteHeaders,
+  ): Promise<Result<Replayable<ErrorReport>>>;
+  errorReports(query: ErrorReportsQuery): Promise<Result<ErrorReportPage>>;
 }

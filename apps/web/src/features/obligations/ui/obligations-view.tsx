@@ -6,7 +6,8 @@ import { NotLegalAdvice } from "@/shared/ui/not-legal-advice";
 import { SectionNav } from "@/shared/ui/section-nav";
 import { MAX_WINDOW_DAYS, windowText } from "../model/list";
 import { ALL_STATUSES } from "../model/obligations";
-import type { ObligationListView } from "../queries";
+import type { ErrorReportsSection, ObligationListView } from "../queries";
+import { ErrorReportsList } from "./error-reports-list";
 import { ListPager } from "./list-pager";
 import { ObligationFilters } from "./obligation-filters";
 import { ObligationsTable } from "./obligations-table";
@@ -20,6 +21,8 @@ export interface ObligationsViewProps {
   statusOptions: readonly SelectOption[];
   /** Whether the business has more than one node, so a row names the one it is kept for. */
   severalNodes: boolean;
+  /** The reports the tenant's members sent about this business's obligations. */
+  reports: ErrorReportsSection;
 }
 
 /**
@@ -34,6 +37,7 @@ export function ObligationsView({
   pageHref,
   statusOptions,
   severalNodes,
+  reports,
 }: ObligationsViewProps) {
   const { read, rows } = view;
   const filtered =
@@ -96,6 +100,34 @@ export function ObligationsView({
         firstHref={view.firstHref}
         label={t("obligations.pager.label")}
       />
+      <section
+        aria-labelledby="obligations-reports"
+        className="flex flex-col gap-3"
+        data-slot="your-reports"
+      >
+        <h2 id="obligations-reports" className="text-lg font-semibold text-fg">
+          {t("reportError.yours.heading")}
+        </h2>
+        <p className="max-w-prose text-sm text-fg-muted">
+          {reports.enabled ? t("reportError.yours.intro") : t("reportError.yours.introOff")}
+        </p>
+        {reports.unavailable ? (
+          <p className="text-sm text-fg-muted" data-slot="reports-unavailable">
+            {t("reportError.yours.unavailable")}
+          </p>
+        ) : reports.rows.length === 0 ? (
+          <p className="text-sm text-fg-muted" data-slot="reports-none">
+            {t("reportError.yours.none")}
+          </p>
+        ) : (
+          <>
+            <ErrorReportsList rows={reports.rows} showObligation />
+            {reports.more ? (
+              <p className="text-sm text-fg-muted">{t("reportError.yours.more")}</p>
+            ) : null}
+          </>
+        )}
+      </section>
       <NotLegalAdvice />
     </div>
   );

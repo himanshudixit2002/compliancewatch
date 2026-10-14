@@ -24,6 +24,16 @@ export function isFlagName(value: string): value is FlagName {
   return (FLAG_NAMES as readonly string[]).includes(value);
 }
 
+/**
+ * The services' flags the web app reads as well, to show or hide what a service route refuses
+ * while its flag is off: each is the service's own registry entry, evaluated by the web server's
+ * provider for the session's tenant (the generic override `CW_FLAG_<NAME>`), so the two can
+ * differ when the environments do; the service's answer still decides.
+ */
+export const SERVICE_FLAGS_READ = ["obligation.error_reports"] as const;
+
+export type ServiceFlagName = (typeof SERVICE_FLAGS_READ)[number];
+
 /** The environment variable that overrides a flag in local and test: web.qa_enabled -> CW_WEB_FLAG_QA_ENABLED. */
 export function envVarFor(name: FlagName): string {
   return `CW_WEB_FLAG_${name.replace(/^web\./, "").toUpperCase()}`;

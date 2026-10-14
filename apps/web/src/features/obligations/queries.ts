@@ -3,6 +3,7 @@ import "server-only";
 import type { Business } from "@/entities/business/types";
 import type { ListedObligation } from "@/entities/obligation/types";
 import type { ClauseDetail } from "@/entities/rulebook/types";
+import { isServiceFlagEnabled } from "@/server/flags";
 import type { ClientContext } from "@/server/api/services";
 import { err, ok, webError, type ApiError, type Result } from "@/server/result";
 import { hrefFor, screenById } from "@/shared/config/screens";
@@ -25,6 +26,7 @@ import {
   type ObligationRow,
   type RowApplicability,
 } from "./model/list";
+import { errorReportRow, type ErrorReportRow } from "./model/error-reports";
 import { dueDateText, duePhrase, statusesOf, type StatusFilter } from "./model/obligations";
 import { obligationsGateway, type ObligationsGateway } from "./gateway";
 import type { TeamMember } from "./ports";
@@ -40,6 +42,47 @@ import type { FirstObligationState } from "./ui/tracking-shared";
 export interface QueryDeps {
   fetchImpl?: ClientContext["fetchImpl"];
   now?: Date;
+  /** Whether the tenant may report errors (the obligation flag as the web server reads it). */
+  reportsEnabled?: (tenantId: string) => Promise<boolean>;
+}
+
+/** The most reports one page reads, the service's largest page: a tenant's own, newest first. */
+const REPORTS_PAGE = 200;
+
+/**
+ * The tenant's error reports as a page shows them: the rows (every report, or the ones about
+ * one obligation or one business), whether the reporting form is offered, and why not when it
+ * is not (the flag off for the tenant, or the list unreadable, which fails nothing else).
+ */
+export interface ErrorReportsSection {
+  rows: readonly ErrorReportRow[];
+  enabled: boolean;
+  /** The reports could not be read; the rows are empty and the page says so. */
+  unavailable: boolean;
+  /** More reports exist than the page read. */
+  more: boolean;
+}
+
+async function reportsSection(
+  gateway: ObligationsGateway,
+  session: QuerySession,
+  keep: (row: ErrorReportRow) => boolean,
+  deps: QueryDeps,
+): Promise<ErrorReportsSection> {
+  const [page, enabled] = await Promise.all([
+    gateway.errorReports({ limit: REPORTS_PAGE }),
+    (
+      deps.reportsEnabled ??
+      ((tenantId: string) => isServiceFlagEnabled("obligation.error_reports", { tenantId }))
+    )(session.tenantId),
+  ]);
+  if (!page.ok) return { rows: [], enabled, unavailable: true, more: false };
+  return {
+    rows: page.value.items.map(errorReportRow).filter(keep),
+    enabled,
+    unavailable: false,
+    more: page.value.nextCursor !== null,
+  };
 }
 
 export type QuerySession = NonNullable<ClientContext["session"]>;
@@ -274,6 +317,8 @@ export interface ObligationDetailPageView {
   obligation: ObligationPageView;
   assignee: AssigneeChoice;
   listHref: string;
+  /** The reports about this obligation, and whether one more may be sent. */
+  reports: ErrorReportsSection;
 }
 
 function notThisBusiness(): ApiError {
@@ -305,10 +350,11 @@ export async function getObligation(
   if (node === undefined) return err(notThisBusiness());
 
   const clauseIds = [...new Set(detail.value.citations.map((citation) => citation.clauseId))];
-  const [decision, clauses, members] = await Promise.all([
+  const [decision, clauses, members, reports] = await Promise.all([
     gateway.latestDecision(detail.value.businessId, detail.value.ruleVersionId),
     Promise.all(clauseIds.map((id) => gateway.clause(id))),
     options.canListMembers ? gateway.members() : Promise.resolve(null),
+    reportsSection(gateway, session, (row) => row.obligationId === obligationId, deps),
   ]);
   const clauseMap = new Map<string, ClauseDetail>();
   for (const clause of clauses) if (clause.ok) clauseMap.set(clause.value.clauseId, clause.value);
@@ -335,7 +381,25 @@ export async function getObligation(
           ? { kind: "members", members: members.value }
           : { kind: "id", reason: "unavailable" },
     listHref: hrefFor(screenById("owner.obligations"), { businessId }),
+    reports,
   });
+}
+
+/**
+ * The reports the tenant's members sent about a business's obligations (the list page's
+ * section): the business is read first, so another tenant's business is not found here, and
+ * only the reports of its nodes are kept.
+ */
+export async function getBusinessErrorReports(
+  session: QuerySession,
+  businessId: string,
+  deps: QueryDeps = {},
+): Promise<Result<ErrorReportsSection>> {
+  const gateway = obligationsGateway({ session, fetchImpl: deps.fetchImpl });
+  const business = await gateway.business(businessId);
+  if (!business.ok) return business;
+  const nodes = new Set(namedNodes(business.value).map((node) => node.id));
+  return ok(await reportsSection(gateway, session, (row) => nodes.has(row.businessId), deps));
 }
 
 /**

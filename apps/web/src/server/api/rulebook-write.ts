@@ -1,5 +1,8 @@
 import "server-only";
 
+import { errorDecisionToDto, errorReviewFromDto } from "@/entities/error-report/mappers";
+import type { ErrorDecision, ErrorReview } from "@/entities/error-report/types";
+
 import type { rulebook } from "@compliancewatch/contracts/openapi";
 import type { Client } from "openapi-fetch";
 import {
@@ -224,6 +227,8 @@ export interface RulebookWritePort {
   editDraft(taskId: string, edit: DraftEdit): Promise<Result<ReviewTaskDetail>>;
   /** Approve, return or reject a review task. */
   decideTask(taskId: string, input: TaskDecisionInput): Promise<Result<TaskDecision>>;
+  /** Confirm an error report with the version that corrects it, or reject it with notes. */
+  decideErrorReport(reportId: string, decision: ErrorDecision): Promise<Result<ErrorReview>>;
 }
 
 function explained<T>(result: Result<T>): Result<T> {
@@ -331,6 +336,16 @@ export class RulebookWriteGateway implements RulebookWritePort {
     );
     return explained(mapBody(result, taskDecisionFromDto));
   }
+
+  async decideErrorReport(reportId: string, decision: ErrorDecision): Promise<Result<ErrorReview>> {
+    const result = await call(
+      this.client.POST("/v1/rulebook/error-reports/{report_id}/decision", {
+        params: { path: { report_id: reportId } },
+        body: errorDecisionToDto(decision, this.decidedBy),
+      }),
+    );
+    return explained(mapBody(result, errorReviewFromDto));
+  }
 }
 
 /** A port that refuses every decision with the same error and sends nothing. */
@@ -370,6 +385,10 @@ export class RefusedWriteGateway implements RulebookWritePort {
   }
 
   async decideTask(): Promise<Result<TaskDecision>> {
+    return err(this.error);
+  }
+
+  async decideErrorReport(): Promise<Result<ErrorReview>> {
     return err(this.error);
   }
 }

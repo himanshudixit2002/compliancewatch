@@ -5,10 +5,12 @@ import {
   ObligationDetailView,
   assignObligation,
   assigneeText,
+  categoryOptions,
   changeObligationStatus,
   commentOnObligation,
   getObligation,
   memberLabel,
+  reportObligationError,
   type AssigneeMode,
 } from "@/features/obligations";
 import { newIdempotencyKey } from "@/server/api/idempotency";
@@ -83,16 +85,20 @@ export default async function ObligationPage({ params }: Props) {
         status: changeObligationStatus,
         assign: assignObligation,
         comment: commentOnObligation,
+        report: reportObligationError,
       }}
       keys={{
         status: newIdempotencyKey(),
         assign: newIdempotencyKey(),
         comment: newIdempotencyKey(),
+        report: newIdempotencyKey(),
       }}
       assignee={{
         mode,
         text: assigneeText(obligation.assigneeId, session.userId, members),
       }}
+      reports={page.value.reports}
+      categories={categoryOptions()}
     />
   );
 }

@@ -238,3 +238,49 @@ describe("ObligationsGateway writes", () => {
     );
   });
 });
+
+describe("error reports", () => {
+  it("sends a report with the Idempotency-Key and says whether it was replayed", async () => {
+    const { errorReportDto } = await import("@/test/error-report-fixture");
+    const fake = fakeFetch([
+      {
+        method: "POST",
+        path: `${ONE}/error-reports`,
+        status: 201,
+        body: errorReportDto(),
+        headers: { [REPLAYED_HEADER]: "true" },
+      },
+    ]);
+    const result = await gateway(fake).reportError(
+      OBLIGATION_ID,
+      { category: "steps", description: "Step 2 is missing." },
+      { [IDEMPOTENCY_KEY_HEADER]: FORM_UUID },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.replayed).toBe(true);
+    expect(result.value.value.category).toBe("due_date");
+    const sent = fake.requests[0];
+    expect(sent?.headers["idempotency-key"]).toBe(FORM_UUID);
+    expect(sent?.headers[TENANT_HEADER]).toBe(TENANT_ID);
+    expect(sent?.body).toEqual({ category: "steps", description: "Step 2 is missing." });
+  });
+
+  it("lists the tenant's reports a page at a time, never cached", async () => {
+    const { errorReportDto } = await import("@/test/error-report-fixture");
+    const fake = fakeFetch([
+      {
+        method: "GET",
+        path: "/v1/obligation/error-reports",
+        body: { items: [errorReportDto()], next_cursor: "c2" },
+      },
+    ]);
+    const result = await gateway(fake).errorReports({ limit: 25, cursor: "c1" });
+    expect(result.ok && result.value.nextCursor).toBe("c2");
+    const sent = fake.requests[0];
+    expect(sent?.cache).toBe("no-store");
+    const url = new URL(sent?.url ?? "");
+    expect(url.searchParams.get("limit")).toBe("25");
+    expect(url.searchParams.get("cursor")).toBe("c1");
+  });
+});

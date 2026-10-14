@@ -92,3 +92,18 @@ describe("flagProviderStatus", () => {
     expect(await flagProviderStatus()).toEqual({ ok: true, provider: "env" });
   });
 });
+
+describe("isServiceFlagEnabled", () => {
+  it("reads a service's flag through the same provider, off by default", async () => {
+    const { isServiceFlagEnabled } = await import("./flags");
+    vi.stubEnv("CW_WEB_ENV", "test");
+    expect(await isServiceFlagEnabled("obligation.error_reports")).toBe(false);
+    vi.stubEnv("CW_FLAG_OBLIGATION_ERROR_REPORTS", "true");
+    await resetFlagReader();
+    expect(
+      await isServiceFlagEnabled("obligation.error_reports", {
+        tenantId: "00000000-0000-4000-8000-00000000000a",
+      }),
+    ).toBe(true);
+  });
+});

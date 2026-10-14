@@ -18,6 +18,12 @@ import type {
   ObligationPage,
   StatusChange,
 } from "@/entities/obligation/types";
+import {
+  errorReportFromDto,
+  errorReportPageFromDto,
+  newErrorReportToDto,
+} from "@/entities/error-report/mappers";
+import type { ErrorReport, ErrorReportPage, NewErrorReport } from "@/entities/error-report/types";
 import { clauseDetailFromDto } from "@/entities/rulebook/mappers";
 import type { ClauseDetail } from "@/entities/rulebook/types";
 import { call } from "@/server/api/client";
@@ -41,6 +47,8 @@ import type {
   BusinessPort,
   ClausesPort,
   DecisionsPort,
+  ErrorReportsPort,
+  ErrorReportsQuery,
   NodeListQuery,
   ObligationsPort,
   TeamMember,
@@ -75,7 +83,7 @@ function mapReplayable<T, U>(
  * Idempotency-Key of a write comes from the form; the spec marks it required.
  */
 export class ObligationsGateway
-  implements ObligationsPort, BusinessPort, DecisionsPort, ClausesPort, TeamPort
+  implements ObligationsPort, BusinessPort, DecisionsPort, ClausesPort, TeamPort, ErrorReportsPort
 {
   private readonly obligation: ObligationClient;
   private readonly profile: ProfileClient;
@@ -170,6 +178,35 @@ export class ObligationsGateway
       }),
     );
     return mapReplayable(result, obligationCommentFromDto);
+  }
+
+  async reportError(
+    obligationId: string,
+    input: NewErrorReport,
+    headers: WriteHeaders,
+  ): Promise<Result<Replayable<ErrorReport>>> {
+    const result = await callIdempotent(
+      this.obligation.POST("/v1/obligation/obligations/{obligation_id}/error-reports", {
+        params: { path: { obligation_id: obligationId }, header: headers as KeyHeader },
+        body: newErrorReportToDto(input),
+      }),
+    );
+    return mapReplayable(result, errorReportFromDto);
+  }
+
+  async errorReports(query: ErrorReportsQuery): Promise<Result<ErrorReportPage>> {
+    const result = await call(
+      this.obligation.GET("/v1/obligation/error-reports", {
+        params: {
+          query: {
+            limit: query.limit,
+            ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+          },
+        },
+        ...uncachedRead(),
+      }),
+    );
+    return mapBody(result, errorReportPageFromDto);
   }
 
   /** The newest decision of the version for the node (the route lists newest first). */

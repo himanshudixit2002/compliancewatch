@@ -11,12 +11,17 @@ import {
 import type { Crumb, NavLink } from "@/shared/config/nav";
 import { t } from "@/shared/i18n";
 import { Breadcrumbs } from "@/shared/ui/breadcrumbs";
+import type { WriteAction } from "@/shared/ui/write-outcome";
 import { CitationList } from "@/shared/ui/citation-list";
 import { NotLegalAdvice } from "@/shared/ui/not-legal-advice";
 import { SectionNav } from "@/shared/ui/section-nav";
 import type { ObligationPageView } from "../model/detail";
+import type { ErrorReportsSection } from "../queries";
 import { AssigneePanel, type AssigneeMode } from "./assignee-panel";
 import { CommentForm } from "./comment-form";
+import { ErrorReportsList } from "./error-reports-list";
+import { ReportErrorDialog } from "./report-error-dialog";
+import type { ReportResult } from "./report-error-shared";
 import { StatusPanel } from "./status-panel";
 import type { TrackingAction } from "./tracking-form";
 import { WhyApplies } from "./why-applies";
@@ -27,10 +32,18 @@ export interface ObligationDetailViewProps {
   listHref: string;
   /** The signed-in user. */
   viewerId: string;
-  actions: { status: TrackingAction; assign: TrackingAction; comment: TrackingAction };
+  actions: {
+    status: TrackingAction;
+    assign: TrackingAction;
+    comment: TrackingAction;
+    report: WriteAction<ReportResult>;
+  };
   /** One Idempotency-Key per form, minted for this render. */
-  keys: { status: string; assign: string; comment: string };
+  keys: { status: string; assign: string; comment: string; report: string };
   assignee: { mode: AssigneeMode; text: string };
+  /** The reports sent about this obligation, and whether another may be. */
+  reports: ErrorReportsSection;
+  categories: readonly { value: string; label: string }[];
 }
 
 function facts(view: ObligationPageView, assigneeText: string): KeyValueItem[] {
@@ -82,6 +95,8 @@ export function ObligationDetailView({
   actions,
   keys,
   assignee,
+  reports,
+  categories,
 }: ObligationDetailViewProps) {
   const { review } = view;
   return (
@@ -241,6 +256,43 @@ export function ObligationDetailView({
               tone: item.tone,
             }))}
           />
+        )}
+      </section>
+
+      <section
+        aria-labelledby="obligation-report-error"
+        className="flex flex-col gap-3"
+        data-slot="report-error"
+      >
+        <h2 id="obligation-report-error" className="text-lg font-semibold text-fg">
+          {t("reportError.heading")}
+        </h2>
+        <p className="max-w-prose text-sm text-fg-muted">{t("reportError.intro")}</p>
+        {reports.enabled ? (
+          <div>
+            <ReportErrorDialog
+              action={actions.report}
+              businessId={view.businessId}
+              obligationId={view.id}
+              idempotencyKey={keys.report}
+              categories={categories}
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-fg-muted" data-slot="report-error-off">
+            {t("reportError.notAvailable")}
+          </p>
+        )}
+        {reports.unavailable ? (
+          <p className="text-sm text-fg-muted" data-slot="reports-unavailable">
+            {t("reportError.yours.unavailable")}
+          </p>
+        ) : reports.rows.length === 0 ? (
+          <p className="text-sm text-fg-muted" data-slot="reports-none">
+            {t("reportError.yours.noneHere")}
+          </p>
+        ) : (
+          <ErrorReportsList rows={reports.rows} showObligation={false} />
         )}
       </section>
 

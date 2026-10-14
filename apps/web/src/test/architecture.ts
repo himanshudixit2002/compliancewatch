@@ -227,7 +227,6 @@ export function checkTree(files: readonly SourceFile[]): Violation[] {
  * map to the tree and the registry with `parkedFolderProblems`.
  */
 export const PARKED_FEATURES: Readonly<Record<string, readonly string[]>> = {
-  "admin-error-reports": ["admin.error-reports"],
   "admin-qa-triage": ["admin.qa-triage"],
   "admin-tenants": ["admin.tenants"],
 };

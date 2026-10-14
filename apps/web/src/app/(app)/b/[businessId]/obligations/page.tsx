@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { businessFlags, businessHeaderLinks } from "@/features/business";
 import {
   ObligationsView,
+  getBusinessErrorReports,
   getObligationList,
   readListFilter,
   statusFilterOptions,
@@ -27,7 +28,10 @@ export default async function ObligationsPage({ params, searchParams }: Props) {
   const { businessId } = await params;
   const session = await requireScreenSession(SCREEN, { businessId });
   if (!isUuid(businessId)) notFound();
-  const list = await getObligationList(session, businessId, readListFilter(await searchParams));
+  const [list, reports] = await Promise.all([
+    getObligationList(session, businessId, readListFilter(await searchParams)),
+    getBusinessErrorReports(session, businessId),
+  ]);
   if (!list.ok) {
     if (list.error.kind === "not_found") notFound();
     return <ServiceError heading={SCREEN.title} error={list.error} />;
@@ -46,6 +50,9 @@ export default async function ObligationsPage({ params, searchParams }: Props) {
       pageHref={hrefFor(SCREEN, { businessId })}
       statusOptions={statusFilterOptions()}
       severalNodes={list.value.nodes > 1}
+      reports={
+        reports.ok ? reports.value : { rows: [], enabled: false, unavailable: true, more: false }
+      }
     />
   );
 }

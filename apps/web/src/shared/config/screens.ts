@@ -873,10 +873,12 @@ const SCREEN_LIST = [
       ),
       servicesTrack("WP24", "obligation", "GET", "/v1/obligation/error-reports"),
     ],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["error-reports.spec.ts"],
     guideRef: "16; G06",
     parent: "owner.obligation",
+    notes:
+      "The dialog on an obligation's page (a category and a description of up to 2,000 characters, sent with an Idempotency-Key the dialog keeps), offered while the obligation flag is on for the tenant as the web server reads it, and the tenant's reports with their status on the obligation and its business's list.",
   },
   {
     id: "owner.ask",
@@ -1577,11 +1579,13 @@ const SCREEN_LIST = [
       servicesTrack("WP24", "rulebook", "GET", "/v1/rulebook/error-reports"),
       servicesTrack("WP24", "rulebook", "POST", "/v1/rulebook/error-reports/{report_id}/decision"),
     ],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["error-reports.spec.ts", "a11y.spec.ts"],
     guideRef: "16; G06",
     nav: { group: "review", order: 3 },
     parent: "admin.home",
+    notes:
+      "The queue one status at a time with the open reports counted per rule version; a decision (confirmed with a version the rulebook's corrects relations offer, or rejected with notes) goes with the review token behind web.admin_rulebook_writes.",
   },
   {
     id: "admin.decisions",

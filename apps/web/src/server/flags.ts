@@ -8,7 +8,7 @@ import {
   type FlagLog,
 } from "@compliancewatch/flags/server";
 import { overrideEnv } from "@compliancewatch/flags";
-import { FLAG_NAMES, envVarFor, type FlagName } from "@/shared/config/flags";
+import { FLAG_NAMES, envVarFor, type FlagName, type ServiceFlagName } from "@/shared/config/flags";
 import { getEnv, isLocalOrTest, type WebEnvName } from "./env";
 
 /**
@@ -83,6 +83,35 @@ export async function flagProviderStatus(): Promise<FlagProviderStatus> {
 
 /** Whether the web flag is on; off when the provider could not be configured. */
 export async function isEnabled(name: FlagName, target: FlagTarget = {}): Promise<boolean> {
+  try {
+    await configure(logLine);
+  } catch (error) {
+    configured = undefined;
+    logLine(
+      JSON.stringify({
+        level: "warn",
+        event: "flag_configuration_failed",
+        flag: name,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return false;
+  }
+  return registryIsEnabled(
+    name,
+    target.tenantId === undefined ? {} : { tenantId: target.tenantId },
+  );
+}
+
+/**
+ * Whether a service's flag the web app also reads (`SERVICE_FLAGS_READ`) is on for the tenant,
+ * as the web server's provider sees it: the page hides a control the service would refuse. Off
+ * when the provider could not be configured.
+ */
+export async function isServiceFlagEnabled(
+  name: ServiceFlagName,
+  target: FlagTarget = {},
+): Promise<boolean> {
   try {
     await configure(logLine);
   } catch (error) {
