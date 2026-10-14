@@ -1,100 +1,97 @@
-import { render, screen, within } from "@testing-library/react";
-import type { Route } from "next";
+import { render, screen } from "@testing-library/react";
 import { runAxe } from "@compliancewatch/ui/test/axe";
 import { describe, expect, it } from "vitest";
-import { formatDateTime } from "@/shared/lib/dates";
-import type { ActivityEntry } from "../model/activity";
+import { auditEntryFromDto } from "@/entities/audit/mappers";
+import { auditEntryDto } from "@/test/audit-fixture";
+import { activityEntry, readActivityQuery } from "../model/activity";
 import { ActivityView } from "./activity-view";
 
 const CRUMBS = [
   { id: "owner.settings", href: "/settings", label: "Settings" },
   { id: "owner.settings.activity", href: "/settings/activity", label: "Activity" },
 ];
-const TABS = [
-  { id: "owner.settings.consents", href: "/settings/consents", label: "Consents" },
-  { id: "owner.settings.activity", href: "/settings/activity", label: "Activity" },
-];
-
-const ENTRIES: ActivityEntry[] = [
-  {
-    id: "ev_1",
-    actor: "Example owner",
-    action: "consent_withdrawn",
-    subject: "WhatsApp reminders",
-    at: "2000-09-30T10:00:00Z",
-  },
-  {
-    id: "ev_2",
-    actor: null,
-    action: "obligation.rescheduled",
-    subject: "Example return 1 for September 2000",
-    at: "2000-10-02T03:30:00Z",
-  },
-  {
-    id: "ev_3",
-    actor: "Example owner",
-    action: "role_changed",
-    subject: "Example staff member",
-    at: "2000-10-01T08:15:00Z",
-  },
-];
 
 describe("ActivityView", () => {
-  it("shows the trail newest first: when, who, what happened and what it applied to", async () => {
+  it("lists the entries newest first with who, what, the reason and the changes", async () => {
+    const entries = [
+      activityEntry(auditEntryFromDto(auditEntryDto())),
+      activityEntry(
+        auditEntryFromDto(
+          auditEntryDto({
+            id: "00000000-0000-4000-8000-00000000a002",
+            action: "tenant.created",
+            subject: { type: "tenant", id: "00000000-0000-4000-8000-0000000000aa" },
+            actor: { kind: "system", id: "identity", label: "system:identity" },
+            reason: "",
+            before: null,
+            after: { name: "Example business" },
+          }),
+        ),
+      ),
+    ];
     const { container } = render(
-      <ActivityView title="Activity" entries={ENTRIES} crumbs={CRUMBS} tabs={TABS} />,
-    );
-    expect(screen.getByRole("heading", { level: 1, name: "Activity" })).toBeDefined();
-    expect(screen.getByRole("navigation", { name: "Settings pages" })).toBeDefined();
-    expect(screen.getByText("Changes in this account, newest first")).toBeDefined();
-    const rows = [...container.querySelectorAll<HTMLElement>("tbody tr")];
-    expect(rows.map((tr) => tr.getAttribute("data-activity"))).toEqual(["ev_2", "ev_3", "ev_1"]);
-    expect(
-      within(rows[0]!)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toEqual([
-      formatDateTime("2000-10-02T03:30:00Z"),
-      "ComplianceWatch (automatic)",
-      "Obligation rescheduled",
-      "Example return 1 for September 2000",
-    ]);
-    expect(
-      within(rows[2]!)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toEqual([
-      formatDateTime("2000-09-30T10:00:00Z"),
-      "Example owner",
-      "Consent withdrawn",
-      "WhatsApp reminders",
-    ]);
-    expect(within(rows[0]!).getAllByRole("cell")[1]?.className).toContain("text-fg-muted");
-    expect(screen.queryByRole("link", { name: "Older activity" })).toBeNull();
-    expect(await runAxe(container)).toHaveNoViolations();
-  });
-
-  it("links to older entries when there are more", () => {
-    render(
       <ActivityView
         title="Activity"
-        entries={ENTRIES}
         crumbs={CRUMBS}
-        tabs={TABS}
-        olderHref={"/settings/activity?after=ev_1" as Route}
+        tabs={[]}
+        pageHref="/settings/activity"
+        view={{
+          read: readActivityQuery({}),
+          entries,
+          nextHref: "/settings/activity?cursor=c2",
+          firstHref: null,
+        }}
       />,
     );
-    expect(screen.getByRole("link", { name: "Older activity" }).getAttribute("href")).toBe(
-      "/settings/activity?after=ev_1",
-    );
+    expect(screen.getByRole("heading", { level: 1, name: "Activity" })).toBeDefined();
+    expect(screen.getByRole("form", { name: "Filter the activity" })).toBeDefined();
+    expect(container.textContent).toContain("User roles changed");
+    expect(container.textContent).toContain("A person (Owner)");
+    expect(container.textContent).toContain("Example reason with [PHONE] masked");
+    expect(container.textContent).toContain("Tenant created");
+    expect(container.textContent).toContain("ComplianceWatch (automatic)");
+    expect(container.textContent).toContain("Name set to Example business");
+    expect(screen.getByRole("link", { name: "Older activity" })).toBeDefined();
+    expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  it("explains an empty trail instead of an empty table", async () => {
-    const { container } = render(
-      <ActivityView title="Activity" entries={[]} crumbs={CRUMBS} tabs={TABS} />,
+  it("explains an empty page: nothing yet, no match, or the end", async () => {
+    const base = { title: "Activity", crumbs: CRUMBS, tabs: [], pageHref: "/settings/activity" };
+    const none = render(
+      <ActivityView
+        {...base}
+        view={{ read: readActivityQuery({}), entries: [], nextHref: null, firstHref: null }}
+      />,
     );
-    expect(screen.getByRole("heading", { level: 2, name: "No activity yet" })).toBeDefined();
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(await runAxe(container)).toHaveNoViolations();
+    expect(none.container.textContent).toContain("No activity yet");
+    expect(await runAxe(none.container)).toHaveNoViolations();
+    none.unmount();
+    const filtered = render(
+      <ActivityView
+        {...base}
+        view={{
+          read: readActivityQuery({ subject_type: "user" }),
+          entries: [],
+          nextHref: null,
+          firstHref: null,
+        }}
+      />,
+    );
+    expect(filtered.container.textContent).toContain("No activity for this kind of record");
+    expect(screen.getByLabelText("Kind of record")).toHaveProperty("value", "user");
+    filtered.unmount();
+    const end = render(
+      <ActivityView
+        {...base}
+        view={{
+          read: readActivityQuery({ cursor: "c9" }),
+          entries: [],
+          nextHref: null,
+          firstHref: "/settings/activity",
+        }}
+      />,
+    );
+    expect(end.container.textContent).toContain("No more activity");
+    expect(screen.getByRole("link", { name: "Newest activity" })).toBeDefined();
   });
 });

@@ -1,79 +1,110 @@
 import { describe, expect, it } from "vitest";
+import { auditEntryFromDto } from "@/entities/audit/mappers";
+import { auditEntryDto } from "@/test/audit-fixture";
 import {
-  AUDIT_CATEGORIES,
-  auditCategory,
-  auditCategoryLabel,
-  auditCategoryOptions,
+  NO_AUDIT_FILTER,
+  actionTone,
+  actionWords,
+  auditEntryView,
+  auditHref,
+  auditQueryOf,
   describeChange,
-  newestFirst,
-  type AuditEvent,
+  hasAuditErrors,
+  readAuditQuery,
 } from "./audit";
 
-function event(overrides: Partial<AuditEvent> = {}): AuditEvent {
-  return {
-    id: "ev_1",
-    actor: "Example analyst",
-    action: "user.disabled",
-    subjectType: "user",
-    subjectId: "u_42",
-    changes: [],
-    at: "2000-04-10T05:00:00Z",
-    ...overrides,
-  };
-}
-
-describe("auditCategory", () => {
-  it("takes the category from the domain before the first dot, ignoring case", () => {
-    expect(auditCategory("user.disabled")).toBe("user");
-    expect(auditCategory("tenant.deletion_requested")).toBe("tenant");
-    expect(auditCategory("obligation.status.changed")).toBe("obligation");
-    expect(auditCategory("Rule.Published")).toBe("rule");
+describe("readAuditQuery", () => {
+  it("reads the filter and the cursor from the address, trimmed", () => {
+    const read = readAuditQuery({
+      subject_type: " user ",
+      subject_id: "u1",
+      action: "user.disabled",
+      from: "2000-01-01",
+      to: "2000-01-31",
+      cursor: "c1",
+    });
+    expect(read.filter).toEqual({
+      subjectType: "user",
+      subjectId: "u1",
+      action: "user.disabled",
+      from: "2000-01-01",
+      to: "2000-01-31",
+    });
+    expect(read.cursor).toBe("c1");
+    expect(hasAuditErrors(read)).toBe(false);
   });
 
-  it("files anything else under other, including an action without a dot", () => {
-    expect(auditCategory("rule_version.published")).toBe("other");
-    expect(auditCategory("export")).toBe("other");
-    expect(auditCategory("")).toBe("other");
-  });
-});
-
-describe("category labels", () => {
-  it("words every category and offers each as a filter option", () => {
-    expect(AUDIT_CATEGORIES.map(auditCategoryLabel)).toEqual([
-      "User",
-      "Tenant",
-      "Obligation",
-      "Rule",
-      "Other",
+  it("names what the route would refuse on its field", () => {
+    const read = readAuditQuery({
+      subject_type: "x".repeat(65),
+      subject_id: "y".repeat(201),
+      action: "z".repeat(121),
+      from: "yesterday",
+      to: "2000-13-45",
+    });
+    expect(Object.keys(read.errors).sort()).toEqual([
+      "action",
+      "from",
+      "subjectId",
+      "subjectType",
+      "to",
     ]);
-    expect(auditCategoryOptions()[0]).toEqual({ value: "user", label: "User" });
-    expect(auditCategoryOptions().map((option) => option.value)).toEqual(AUDIT_CATEGORIES);
+    expect(hasAuditErrors(read)).toBe(true);
+    const reversed = readAuditQuery({ from: "2000-02-01", to: "2000-01-01" });
+    expect(reversed.errors.to).toMatch(/before its start/);
+    expect(readAuditQuery({ cursor: "c".repeat(513) }).cursor).toBeNull();
+    expect(readAuditQuery({}).filter).toEqual(NO_AUDIT_FILTER);
   });
 });
 
-describe("describeChange", () => {
-  it("words a field that was set, cleared or updated", () => {
-    expect(describeChange({ field: "region", before: null, after: "ap-south-1" })).toBe(
-      "region set to ap-south-1",
+describe("auditQueryOf and auditHref", () => {
+  it("covers whole IST days, the end exclusive, and sends only what is set", () => {
+    const query = auditQueryOf(
+      { subjectType: "user", subjectId: "", action: "", from: "2000-01-01", to: "2000-01-31" },
+      "c1",
+      50,
     );
-    expect(describeChange({ field: "phone", before: "+910000000001", after: null })).toBe(
-      "phone cleared (was +910000000001)",
-    );
-    expect(describeChange({ field: "status", before: "active", after: "disabled" })).toBe(
-      "status: active → disabled",
+    expect(query).toEqual({
+      limit: 50,
+      subjectType: "user",
+      from: "2000-01-01T00:00:00+05:30",
+      to: "2000-02-01T00:00:00+05:30",
+      cursor: "c1",
+    });
+    expect(auditQueryOf(NO_AUDIT_FILTER, null, 25)).toEqual({ limit: 25 });
+  });
+
+  it("builds the trail's address with the filter and the cursor", () => {
+    expect(auditHref("/admin/audit", NO_AUDIT_FILTER)).toBe("/admin/audit");
+    expect(auditHref("/admin/audit", { ...NO_AUDIT_FILTER, action: "user.disabled" }, "c 1")).toBe(
+      "/admin/audit?action=user.disabled&cursor=c+1",
     );
   });
 });
 
-describe("newestFirst", () => {
-  it("orders by instant, keeps ties in order and leaves the input as it was", () => {
-    const input = [
-      event({ id: "old", at: "2000-04-01T05:00:00Z" }),
-      event({ id: "new", at: "2000-04-12T05:00:00+05:30" }),
-      event({ id: "tie-a", at: "2000-04-05T05:00:00Z" }),
-      event({ id: "tie-b", at: "2000-04-05T10:30:00+05:30" }),
-    ];
-    expect(newestFirst(input).map((item) => item.id)).toEqual(["new", "tie-a", "tie-b", "old"]);
-    expect(input.map((item) => item.id)).toEqual(["old", "new", "tie-a", "tie-b"]);
+describe("the entry view", () => {
+  it("words the action, the actor, the changes and the tone", () => {
+    const view = auditEntryView(auditEntryFromDto(auditEntryDto()));
+    expect(view.actionLabel).toBe("Roles changed");
+    expect(view.actorKind).toBe("User");
+    expect(view.actorLabel).toBe("owner");
+    expect(view.changes).toEqual(['roles: ["staff"] → ["staff","compliance_lead"]']);
+    expect(view.reason).toBe("Example reason with [PHONE] masked");
+    expect(view.before).toEqual({ roles: ["staff"], phone: "[PHONE]" });
+    expect(view.tone).toBe("neutral");
+    expect(actionWords("tenant.users_read")).toBe("Users read");
+    expect(actionWords("withdrawn")).toBe("Withdrawn");
+    expect(actionTone("user.disabled")).toBe("danger");
+    expect(actionTone("tenant.created")).toBe("success");
+  });
+
+  it("words each kind of change with the stored values", () => {
+    expect(describeChange({ field: "status", kind: "set", after: "active" })).toBe(
+      "status set to active",
+    );
+    expect(describeChange({ field: "phone", kind: "cleared", before: "[PHONE]" })).toBe(
+      "phone cleared (was [PHONE])",
+    );
+    expect(describeChange({ field: "n", kind: "updated", before: 1, after: 2 })).toBe("n: 1 → 2");
   });
 });

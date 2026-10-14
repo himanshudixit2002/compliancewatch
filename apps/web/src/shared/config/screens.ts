@@ -1090,11 +1090,13 @@ const SCREEN_LIST = [
     tenantKinds: BUSINESS_TENANTS,
     uses: [AUDIT_TRAIL],
     awaits: [servicesTrack("WP17", "identity", "GET", "/v1/identity/audit")],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["settings-activity.spec.ts", "a11y.spec.ts"],
     guideRef: "10 GET /v1/audit; F11",
     nav: { group: "settings", order: 7 },
     parent: "owner.settings",
+    notes:
+      "The account's own audit trail from identity, newest first, narrowed to one kind of record and read a page at a time by the trail's cursor; read-only.",
   },
   // ---- ca ---------------------------------------------------------------------------------
   {
@@ -1891,11 +1893,13 @@ const SCREEN_LIST = [
     tenantKinds: ["internal"],
     uses: [AUDIT_TRAIL],
     awaits: [servicesTrack("WP17", "identity", "GET", "/v1/identity/audit")],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["admin-audit.spec.ts", "a11y.spec.ts"],
     guideRef: "15, 16; G36",
     nav: { group: "operations", order: 8 },
     parent: "admin.home",
+    notes:
+      "The platform's entries and the team's own, newest first, under the route's filters (a record by type and id, an action, a range of IST dates), each with the reason given and the before and after as stored; read-only.",
   },
   {
     id: "admin.tenants",
