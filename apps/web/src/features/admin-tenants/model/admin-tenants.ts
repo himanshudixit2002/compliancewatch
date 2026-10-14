@@ -1,37 +1,58 @@
-import type { SelectOption, Tone } from "@compliancewatch/ui";
-import type { identity } from "@compliancewatch/contracts/openapi";
+import type { Tone } from "@compliancewatch/ui";
+import type {
+  AdminTenant,
+  SubscriptionStatus,
+  TenantKind,
+  TenantStatus,
+  TenantUser,
+} from "@/entities/tenant/types";
+import { REASON_MAX_LENGTH } from "@/entities/tenant/types";
+import { roleLabel } from "@/entities/screen/mappers";
 import { t, type MessageKey } from "@/shared/i18n";
+import type { FieldErrors } from "@/shared/lib/action-state";
+import { formatDate, formatDateTime } from "@/shared/lib/dates";
+import { humanise } from "@/shared/lib/humanise";
+import { isUuid } from "@/shared/lib/identifiers";
+import { withQuery } from "@/shared/lib/url";
+import { USERS_FIELDS, USERS_REASON_MIN_LENGTH, type TenantUserRow } from "../ui/users-shared";
 
 /**
- * The tenants screen's model: every tenant as the identity service describes one (`TenantOut`;
- * the admin listing, `GET /v1/identity/admin/tenants`, is still to come), with the labels and
- * tones the table and the summary row use.
+ * The tenants console's model: every tenant as identity's admin listing serves it (its kind,
+ * status, newest subscription and user counts), searched by name or id and read a page at a
+ * time by the route's cursor; one tenant's summary; and its users, read only for a reason the
+ * trail keeps (`tenant.users_read`).
  */
-export type TenantDto = identity.components["schemas"]["TenantOut"];
-export type TenantKind = identity.components["schemas"]["TenantKind"];
-export type TenantStatus = identity.components["schemas"]["TenantStatus"];
+export const TENANT_QUERY = { search: "q", cursor: "cursor" } as const;
 
-export const TENANT_KINDS: readonly TenantKind[] = ["business", "ca_firm", "internal"];
+export { REASON_MAX_LENGTH, USERS_FIELDS, USERS_REASON_MIN_LENGTH };
+export type { TenantUserRow };
 
-export const TENANT_STATUSES: readonly TenantStatus[] = ["active", "deletion_requested", "erased"];
-
-export interface Tenant {
-  id: string;
-  name: string;
-  kind: TenantKind;
-  status: TenantStatus;
-  /** Where the tenant's data is kept, for example "ap-south-1". */
-  region: string;
-  /** When the tenant signed up, an ISO instant. */
-  createdAt: string;
+export interface TenantsRead {
+  search: string;
+  cursor: string | null;
 }
 
-/** The figures in the summary row. */
-export interface TenantsSummary {
-  total: number;
-  active: number;
-  deletionRequested: number;
-  erased: number;
+type Query = Readonly<Record<string, string | string[] | undefined>>;
+
+function first(value: string | string[] | undefined): string {
+  const one = Array.isArray(value) ? value[0] : value;
+  return typeof one === "string" ? one.trim() : "";
+}
+
+/** The search (at most the route's 200 characters) and the cursor the address carries. */
+export function readTenantsQuery(query: Query): TenantsRead {
+  const cursor = first(query[TENANT_QUERY.cursor]);
+  return {
+    search: first(query[TENANT_QUERY.search]).slice(0, 200),
+    cursor: cursor === "" || cursor.length > 512 ? null : cursor,
+  };
+}
+
+export function tenantsHref(pathname: string, search: string, cursor?: string): string {
+  const query: Record<string, string> = {};
+  if (search !== "") query[TENANT_QUERY.search] = search;
+  if (cursor !== undefined) query[TENANT_QUERY.cursor] = cursor;
+  return Object.keys(query).length === 0 ? pathname : withQuery(pathname, query);
 }
 
 const KIND_LABEL: Readonly<Record<TenantKind, MessageKey>> = {
@@ -52,16 +73,12 @@ const STATUS_TONE: Readonly<Record<TenantStatus, Tone>> = {
   erased: "neutral",
 };
 
-export function tenantFromDto(dto: TenantDto): Tenant {
-  return {
-    id: dto.id,
-    name: dto.name,
-    kind: dto.kind,
-    status: dto.status,
-    region: dto.region,
-    createdAt: dto.created_at,
-  };
-}
+const SUBSCRIPTION_TONE: Readonly<Record<SubscriptionStatus, Tone>> = {
+  created: "info",
+  active: "success",
+  past_due: "danger",
+  cancelled: "neutral",
+};
 
 export function tenantKindLabel(kind: TenantKind): string {
   return t(KIND_LABEL[kind]);
@@ -75,31 +92,84 @@ export function tenantStatusTone(status: TenantStatus): Tone {
   return STATUS_TONE[status];
 }
 
-/** One tab per tenant kind, in the order the identity service lists them. */
-export function tenantKindTabs(): SelectOption[] {
-  return TENANT_KINDS.map((value) => ({ value, label: tenantKindLabel(value) }));
+export interface TenantRow {
+  id: string;
+  name: string;
+  href: string;
+  kind: TenantKind;
+  kindLabel: string;
+  status: TenantStatus;
+  statusLabel: string;
+  statusTone: Tone;
+  /** The newest subscription's plan key, or null; shown as the service states it. */
+  planKey: string | null;
+  subscriptionStatus: SubscriptionStatus | null;
+  subscriptionLabel: string;
+  subscriptionTone: Tone;
+  users: number;
+  activeUsers: number;
+  created: string;
 }
 
-/**
- * Impersonation is offered for active business and CA firm tenants only: the internal tenant is
- * the admins' own, and a tenant whose deletion was requested or carried out is left alone.
- */
-export function canImpersonate(tenant: Pick<Tenant, "kind" | "status">): boolean {
-  return tenant.status === "active" && tenant.kind !== "internal";
-}
-
-/** Tenants by name, the order the table lists them in. */
-export function sortTenants(tenants: readonly Tenant[]): Tenant[] {
-  return [...tenants].sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export function tenantsSummary(tenants: readonly Tenant[]): TenantsSummary {
-  const count = (status: TenantStatus) =>
-    tenants.filter((tenant) => tenant.status === status).length;
+export function tenantRow(tenant: AdminTenant, href: (tenantId: string) => string): TenantRow {
   return {
-    total: tenants.length,
-    active: count("active"),
-    deletionRequested: count("deletion_requested"),
-    erased: count("erased"),
+    id: tenant.id,
+    name: tenant.name,
+    href: href(tenant.id),
+    kind: tenant.kind,
+    kindLabel: tenantKindLabel(tenant.kind),
+    status: tenant.status,
+    statusLabel: tenantStatusLabel(tenant.status),
+    statusTone: tenantStatusTone(tenant.status),
+    planKey: tenant.planKey,
+    subscriptionStatus: tenant.subscriptionStatus,
+    subscriptionLabel:
+      tenant.subscriptionStatus === null
+        ? t("adminTenants.noSubscription")
+        : humanise(tenant.subscriptionStatus),
+    subscriptionTone:
+      tenant.subscriptionStatus === null ? "neutral" : SUBSCRIPTION_TONE[tenant.subscriptionStatus],
+    users: tenant.users,
+    activeUsers: tenant.activeUsers,
+    created: formatDate(tenant.createdAt),
   };
+}
+
+/** A user as the panel shows it; the contact is identity's, shown to the admin who gave a reason. */
+export function tenantUserRow(user: TenantUser): TenantUserRow {
+  return {
+    id: user.id,
+    name: user.displayName,
+    roles: user.roles.map(roleLabel).join(", "),
+    status:
+      user.status === "active" ? t("adminTenants.user.active") : t("adminTenants.user.disabled"),
+    statusTone: user.status === "active" ? "success" : "neutral",
+    contact: [user.email, user.phone].filter((value) => value !== "").join(" · "),
+    created: formatDateTime(user.createdAt),
+  };
+}
+
+export type ParsedUsersForm =
+  { ok: true; tenantId: string; reason: string } | { ok: false; fieldErrors: FieldErrors };
+
+/** The users read's form: the tenant, and a reason of 10 to 500 characters once trimmed. */
+export function parseUsersForm(formData: FormData): ParsedUsersForm {
+  const errors: Record<string, string[]> = {};
+  const tenantId = String(formData.get(USERS_FIELDS.tenantId) ?? "")
+    .trim()
+    .toLowerCase();
+  if (!isUuid(tenantId)) errors[USERS_FIELDS.tenantId] = [t("adminTenants.error.tenant")];
+  const raw = formData.get(USERS_FIELDS.reason);
+  const reason = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim() : "";
+  if (reason.length < USERS_REASON_MIN_LENGTH) {
+    errors[USERS_FIELDS.reason] = [
+      t("adminTenants.error.reasonTooShort", { min: USERS_REASON_MIN_LENGTH }),
+    ];
+  } else if (reason.length > REASON_MAX_LENGTH) {
+    errors[USERS_FIELDS.reason] = [
+      t("adminTenants.error.reasonTooLong", { max: REASON_MAX_LENGTH }),
+    ];
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, fieldErrors: errors };
+  return { ok: true, tenantId, reason };
 }

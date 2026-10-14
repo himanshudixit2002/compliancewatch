@@ -228,7 +228,6 @@ export function checkTree(files: readonly SourceFile[]): Violation[] {
  */
 export const PARKED_FEATURES: Readonly<Record<string, readonly string[]>> = {
   "admin-qa-triage": ["admin.qa-triage"],
-  "admin-tenants": ["admin.tenants"],
 };
 
 /** The feature folders (their names under features/) that a file of the app layer imports. */

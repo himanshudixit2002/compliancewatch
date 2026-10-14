@@ -1918,13 +1918,13 @@ const SCREEN_LIST = [
     tenantKinds: ["internal"],
     uses: [uses("identity", "GET", "/v1/identity/admin/tenants")],
     awaits: [servicesTrack("WP30", "identity", "GET", "/v1/identity/admin/tenants")],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["admin-tenants.spec.ts", "a11y.spec.ts"],
     guideRef: "15; G80",
     nav: { group: "identity", order: 1 },
     parent: "admin.home",
     notes:
-      "Every tenant with its kind, status, newest subscription's plan and status and user counts, a page at a time, searched by name or id (M3-8); W11 builds the page.",
+      "Every tenant with its kind, status, newest subscription's plan and status and user counts, a page at a time by identity's cursor, searched by name or id (M3-8).",
   },
   {
     id: "admin.tenant",
@@ -1942,12 +1942,12 @@ const SCREEN_LIST = [
       servicesTrack("WP30", "identity", "GET", "/v1/identity/admin/tenants/{tenant_id}"),
       servicesTrack("WP30", "identity", "GET", "/v1/identity/admin/tenants/{tenant_id}/users"),
     ],
-    status: "ready",
-    e2e: [],
+    status: "live",
+    e2e: ["admin-tenants.spec.ts"],
     guideRef: "15; G80",
     parent: "admin.tenants",
     notes:
-      "One tenant's summary, and its users with their roles read for a reason the page asks for in a dialog and sends as the x-reason header; every read lands in the tenant's audit trail as tenant.users_read (M3-8); W11 builds the page.",
+      "One tenant's summary, and its users with their roles read for a reason the page asks for in a dialog and sends as the x-reason header; every read lands in the tenant's audit trail as tenant.users_read (M3-8). Impersonation, API keys and webhook logs are listed as planned from their entries.",
   },
   {
     id: "admin.tenant.impersonate",

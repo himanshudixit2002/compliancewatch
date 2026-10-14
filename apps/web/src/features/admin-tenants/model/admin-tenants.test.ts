@@ -1,109 +1,87 @@
 import { describe, expect, it } from "vitest";
+import { adminTenantFromDto, tenantUserFromDto } from "@/entities/tenant/mappers";
+import { ADMIN_TENANT_ID, adminTenantDto, tenantUserDto } from "@/test/tenant-fixture";
 import {
-  TENANT_KINDS,
-  TENANT_STATUSES,
-  canImpersonate,
-  sortTenants,
-  tenantFromDto,
-  tenantKindLabel,
-  tenantKindTabs,
-  tenantStatusLabel,
-  tenantStatusTone,
-  tenantsSummary,
-  type Tenant,
-  type TenantDto,
+  parseUsersForm,
+  readTenantsQuery,
+  tenantRow,
+  tenantUserRow,
+  tenantsHref,
 } from "./admin-tenants";
 
-function tenant(overrides: Partial<Tenant> = {}): Tenant {
-  return {
-    id: "t1",
-    name: "Example Traders",
-    kind: "business",
-    status: "active",
-    region: "ap-south-1",
-    createdAt: "2000-04-10T05:00:00Z",
-    ...overrides,
-  };
+function form(entries: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(entries)) data.append(key, value);
+  return data;
 }
 
-describe("tenantFromDto", () => {
-  it("keeps the identity service's fields under the screen's names", () => {
-    const dto: TenantDto = {
-      id: "6f1c2b9e-0d4a-4c1e-9a53-2f0b7f9d1e21",
-      name: "Example Firm & Co",
-      kind: "ca_firm",
-      status: "deletion_requested",
-      region: "ap-south-1",
-      created_at: "2000-05-02T05:00:00Z",
-    };
-    expect(tenantFromDto(dto)).toEqual({
-      id: "6f1c2b9e-0d4a-4c1e-9a53-2f0b7f9d1e21",
-      name: "Example Firm & Co",
-      kind: "ca_firm",
-      status: "deletion_requested",
-      region: "ap-south-1",
-      createdAt: "2000-05-02T05:00:00Z",
+describe("readTenantsQuery and tenantsHref", () => {
+  it("reads the search (cut to 200 characters) and the cursor, and builds the addresses", () => {
+    expect(readTenantsQuery({})).toEqual({ search: "", cursor: null });
+    expect(readTenantsQuery({ q: "  Example ", cursor: "c1" })).toEqual({
+      search: "Example",
+      cursor: "c1",
     });
+    expect(readTenantsQuery({ q: "x".repeat(250) }).search).toHaveLength(200);
+    expect(tenantsHref("/admin/tenants", "")).toBe("/admin/tenants");
+    expect(tenantsHref("/admin/tenants", "Example firm", "c2")).toBe(
+      "/admin/tenants?q=Example+firm&cursor=c2",
+    );
   });
 });
 
-describe("tenant labels and tones", () => {
-  it("words every kind and status, and tones each status", () => {
-    expect(TENANT_KINDS.map(tenantKindLabel)).toEqual([
-      "Business",
-      "CA firm",
-      "Internal (regulatory team)",
-    ]);
-    expect(TENANT_STATUSES.map(tenantStatusLabel)).toEqual([
-      "Active",
-      "Deletion requested",
-      "Erased",
-    ]);
-    expect(TENANT_STATUSES.map(tenantStatusTone)).toEqual(["success", "warning", "neutral"]);
+describe("the rows", () => {
+  it("words a tenant with its plan, subscription and counts", () => {
+    const row = tenantRow(adminTenantFromDto(adminTenantDto()), (id) => `/admin/tenants/${id}`);
+    expect(row.href).toBe(`/admin/tenants/${ADMIN_TENANT_ID}`);
+    expect(row.kindLabel).toBe("Business");
+    expect(row.statusLabel).toBe("Active");
+    expect(row.planKey).toBe("owner_monthly");
+    expect(row.subscriptionLabel).toBe("Active");
+    expect(row.subscriptionTone).toBe("success");
+    expect(row.created).toBe("5 Jan 2000");
+    const free = tenantRow(
+      adminTenantFromDto(
+        adminTenantDto({ plan_key: null, subscription_status: null, status: "deletion_requested" }),
+      ),
+      () => "",
+    );
+    expect(free.planKey).toBeNull();
+    expect(free.subscriptionLabel).toBe("None");
+    expect(free.statusTone).toBe("warning");
   });
 
-  it("builds one tab per kind", () => {
-    expect(tenantKindTabs()).toEqual([
-      { value: "business", label: "Business" },
-      { value: "ca_firm", label: "CA firm" },
-      { value: "internal", label: "Internal (regulatory team)" },
-    ]);
-  });
-});
-
-describe("canImpersonate", () => {
-  it("offers impersonation for active business and CA firm tenants only", () => {
-    expect(canImpersonate(tenant())).toBe(true);
-    expect(canImpersonate(tenant({ kind: "ca_firm" }))).toBe(true);
-    expect(canImpersonate(tenant({ kind: "internal" }))).toBe(false);
-    expect(canImpersonate(tenant({ status: "deletion_requested" }))).toBe(false);
-    expect(canImpersonate(tenant({ status: "erased" }))).toBe(false);
-  });
-});
-
-describe("sortTenants", () => {
-  it("orders the tenants by name and leaves the input as it was", () => {
-    const input = [
-      tenant({ id: "3", name: "Example business C" }),
-      tenant({ id: "1", name: "Example business A" }),
-      tenant({ id: "2", name: "Example business B" }),
-    ];
-    expect(sortTenants(input).map((item) => item.id)).toEqual(["1", "2", "3"]);
-    expect(input.map((item) => item.id)).toEqual(["3", "1", "2"]);
+  it("words a user with their roles, status and contact", () => {
+    const user = tenantUserRow(
+      tenantUserFromDto(tenantUserDto({ roles: ["owner", "staff"], phone: "" })),
+    );
+    expect(user.roles).toBe("Owner, Staff");
+    expect(user.status).toBe("Active");
+    expect(user.contact).toBe("owner@example.com");
+    expect(tenantUserRow(tenantUserFromDto(tenantUserDto({ status: "disabled" }))).statusTone).toBe(
+      "neutral",
+    );
   });
 });
 
-describe("tenantsSummary", () => {
-  it("counts every tenant and each status", () => {
+describe("parseUsersForm", () => {
+  it("needs the tenant and a reason of 10 to 500 characters, flattened", () => {
     expect(
-      tenantsSummary([
-        tenant(),
-        tenant({ id: "2", kind: "internal" }),
-        tenant({ id: "3", status: "deletion_requested" }),
-        tenant({ id: "4", status: "erased" }),
-        tenant({ id: "5", status: "erased" }),
-      ]),
-    ).toEqual({ total: 5, active: 2, deletionRequested: 1, erased: 2 });
-    expect(tenantsSummary([])).toEqual({ total: 0, active: 0, deletionRequested: 0, erased: 0 });
+      parseUsersForm(
+        form({ tenant_id: ADMIN_TENANT_ID.toUpperCase(), reason: " Support\ncase  12 " }),
+      ),
+    ).toEqual({
+      ok: true,
+      tenantId: ADMIN_TENANT_ID,
+      reason: "Support case 12",
+    });
+    const refused = parseUsersForm(form({ tenant_id: "nope", reason: "short" }));
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) {
+      expect(refused.fieldErrors.tenant_id?.[0]).toBe("The form named no tenant.");
+      expect(refused.fieldErrors.reason?.[0]).toBe("Enter at least 10 characters.");
+    }
+    const long = parseUsersForm(form({ tenant_id: ADMIN_TENANT_ID, reason: "x".repeat(501) }));
+    expect(long.ok).toBe(false);
   });
 });

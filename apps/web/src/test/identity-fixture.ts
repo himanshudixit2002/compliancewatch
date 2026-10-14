@@ -44,6 +44,8 @@ export interface IdentityFixture extends FakeFetch {
   users: Map<string, FixtureUser>;
   /** The tenants' data requests, as the data-request routes record and list them. */
   dataRequests: Map<string, FixtureDataRequest>;
+  /** The reasons the admin reads of a tenant's users carried, in order. */
+  usersReadReasons: string[];
   /** A provider token for the contact, as the dev route would sign it. */
   providerToken(contact: { email?: string; phone?: string }, aal?: "aal1" | "aal2"): string;
   /** Makes a user exist, as a persona or an invitation would. */
@@ -104,12 +106,14 @@ export function fakeIdentity(
   const tenants = new Map<string, FixtureTenant>();
   const users = new Map<string, FixtureUser>();
   const dataRequests = new Map<string, FixtureDataRequest>();
+  const usersReadReasons: string[] = [];
   const requests: RecordedRequest[] = [];
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
   const fixture: IdentityFixture = {
     tenants,
     users,
     dataRequests,
+    usersReadReasons,
     requests,
     headerMode: options.headerMode ?? false,
     fetchImpl: async () => new Response(null, { status: 500 }),
@@ -340,6 +344,43 @@ export function fakeIdentity(
         email: user.email,
         phone: user.phone,
         display_name: user.displayName,
+      });
+    }
+    if (path === "/v1/identity/admin/tenants" || path.startsWith("/v1/identity/admin/tenants/")) {
+      const bearer = bearerUser(request);
+      if (bearer instanceof Response) return bearer;
+      const admin = bearer.user;
+      const own = tenants.get(admin.tenantId);
+      if (own?.kind !== "internal" || !admin.roles.includes("admin")) {
+        return problem(403, "auth-forbidden", "the admin reads are the internal tenant's admin's");
+      }
+      const adminTenantOut = (tenant: FixtureTenant) => {
+        const members = [...users.values()].filter((user) => user.tenantId === tenant.id);
+        return {
+          ...tenantOut(tenant),
+          plan_key: null,
+          subscription_status: null,
+          users: members.length,
+          active_users: members.filter((user) => user.status === "active").length,
+        };
+      };
+      if (request.method === "GET" && path === "/v1/identity/admin/tenants") {
+        const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+        const items = [...tenants.values()]
+          .filter((tenant) => q === "" || tenant.name.toLowerCase().includes(q) || tenant.id === q)
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(adminTenantOut);
+        return jsonResponse(200, { items, next_cursor: null });
+      }
+      const match = /^\/v1\/identity\/admin\/tenants\/([^/]+)(\/users)?$/.exec(path);
+      const tenant = match === null ? undefined : tenants.get(match[1] as string);
+      if (match === null || tenant === undefined) return problem(404, "identity-tenant-not-found");
+      if (match[2] === undefined) return jsonResponse(200, adminTenantOut(tenant));
+      const reason = (headers["x-reason"] ?? "").trim();
+      if (reason === "") return problem(422, "validation-error", "x-reason is required");
+      usersReadReasons.push(reason);
+      return jsonResponse(200, {
+        items: [...users.values()].filter((user) => user.tenantId === tenant.id).map(userOut),
       });
     }
     if (path === "/v1/identity/data-requests" || path.startsWith("/v1/identity/data-requests/")) {
