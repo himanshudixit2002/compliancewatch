@@ -35,7 +35,7 @@ repos:
         name: prettier
         entry: prettier --write --ignore-unknown
         language: node
-        additional_dependencies: ["prettier@3.9.9"]
+        additional_dependencies: ["prettier@3.10.3"]
         files: \.(ts|tsx|mts|cts|js|mjs|cjs|jsx|json|ya?ml|css)$
 
   # Secrets (guide section 13). Built from source on first run (pre-commit downloads Go if absent);
