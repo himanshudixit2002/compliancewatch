@@ -30,6 +30,7 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "description": "The document: a PDF or an HTML page",
+            "format": "binary",
             "title": "File",
             "type": "string"
           },
