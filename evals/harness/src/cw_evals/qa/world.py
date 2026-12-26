@@ -74,7 +74,6 @@ from pipeline.application.knowledge_activities import (
 from pipeline.application.relations import LlmRelationExtractor, RelationStage
 from pipeline.domain.knowledge import DocumentRecord
 from pipeline.infrastructure.gateway import GatewayEmbedder
-from pipeline.infrastructure.parsers.pdf import PARSER_VERSION
 from pipeline.infrastructure.prompts import load_prompt
 from pipeline.infrastructure.rulebook_client import HttpRulebook as PipelineRulebook
 from pipeline.label import GoldenCase, load_case
@@ -103,6 +102,9 @@ RULE_REGULATOR: Final = "cbic"
 MEDIA_TYPE: Final = "application/pdf"
 SOURCE_ID: Final = UUID(int=0xE7A1)
 """The source the recorded notifications are registered under: made up, like the tenants."""
+RECORDED_PARSER: Final = "pdf@1"
+"""The parser version that gave the clauses the golden extraction cases hold. It stays when the
+parser gets a new one: the rulebook refuses two texts of a document under one version (ADR-018)."""
 ANALYST: Final = UUID(int=0xA1)
 DECIDED_BY: Final = "eval-world"
 TENANT_BASE: Final = 0xE7A10000
@@ -455,7 +457,7 @@ class _Builder:
         for spec in self.spec.documents:
             case = self.spec.cases[spec.key]
             document = replace(
-                case.document, published_at=spec.published_on, parser_version=PARSER_VERSION
+                case.document, published_at=spec.published_on, parser_version=RECORDED_PARSER
             )
             registered = self.writer.register_document(
                 DocumentRecord(

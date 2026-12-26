@@ -195,10 +195,10 @@ async def test_a_scan_opens_a_task_and_its_transcript_registers_it() -> None:
         tables = await pipeline.ingest(pipeline.ingests.started[-1], rulebook)
         assert tables == {
             "parse_failed": False,
-            "parser_version": "pdf-tables@1",
+            "parser_version": "pdf-tables@2",
             "classification": "extract",
             "registered": True,
-            "kept": "pdf-tables@1",
+            "kept": "pdf-tables@2",
         }
         notice_id = notice["document"]["document_id"]
         notice_record = pipeline.store.documents[DocumentId(UUID(notice_id))]
@@ -206,7 +206,7 @@ async def test_a_scan_opens_a_task_and_its_transcript_registers_it() -> None:
             "on its way to the rule extraction, which is off here"
         )
         stored = ok(internal.get(f"{RULEBOOK}/documents/{notice_id}"))
-        assert (stored["parser_version"], stored["doc_type"]) == ("pdf-tables@1", "notification")
+        assert (stored["parser_version"], stored["doc_type"]) == ("pdf-tables@2", "notification")
         assert any(
             clause["text"].startswith("“23. | Chennai Outer | Districts of Viluppuram")
             for clause in stored["clauses"]
@@ -227,7 +227,7 @@ async def test_a_scan_opens_a_task_and_its_transcript_registers_it() -> None:
             document_id,
             "cgst_rules",
         )
-        assert "pdf@1: UnparsedDocumentError: the PDF has no text layer" in task["reason"]
+        assert "pdf@2: UnparsedDocumentError: the PDF has no text layer" in task["reason"]
         assert task["document"]["status"] == "failed"
         missing = internal.get(f"{RULEBOOK}/documents/{document_id}")
         assert missing.status_code == 404, "a document no parser reads is never registered"

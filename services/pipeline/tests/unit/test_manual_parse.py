@@ -135,14 +135,14 @@ class Pipeline:
 async def test_a_parse_is_recorded_once_with_its_document_parsed() -> None:
     pipeline = Pipeline(table_notification())
     parsed = await pipeline.parse().run(pipeline.request(title="Notification No. 10/2025"))
-    assert parsed.parser_version == "pdf-tables@1"
+    assert parsed.parser_version == "pdf-tables@2"
     record = pipeline.record()
-    assert (record.status, record.parser_version) == (DocumentStatus.PARSED, "pdf-tables@1")
+    assert (record.status, record.parser_version) == (DocumentStatus.PARSED, "pdf-tables@2")
     (event,) = pipeline.store.events
     assert isinstance(event, DocumentParsed)
     assert (event.title, event.parser_version, event.clause_count) == (
         "Notification No. 10/2025",
-        "pdf-tables@1",
+        "pdf-tables@2",
         parsed.clause_count,
     )
     assert list(event.clause_refs) == parsed.clause_refs
@@ -151,10 +151,10 @@ async def test_a_parse_is_recorded_once_with_its_document_parsed() -> None:
     assert len(pipeline.store.events) == 1, "nothing changed, nothing announced"
 
 
-async def test_a_document_pdf_1_parsed_before_is_parsed_by_it_again() -> None:
-    pipeline = Pipeline(table_notification(), parser_version="pdf@1")
+async def test_a_document_pdf_2_parsed_before_is_parsed_by_it_again() -> None:
+    pipeline = Pipeline(table_notification(), parser_version="pdf@2")
     parsed = await pipeline.parse().run(pipeline.request())
-    assert parsed.parser_version == "pdf@1"
+    assert parsed.parser_version == "pdf@2"
     assert parsed.clause_count == len(PdfParser().parse(_raw(table_notification())).clauses)
 
 
@@ -185,7 +185,7 @@ async def test_a_parse_closes_the_manual_parse_it_makes_needless() -> None:
     assert (closed.status, closed.resolved_by, closed.note) == (
         TaskStatus.RESOLVED,
         None,
-        "parsed by pdf-tables@1",
+        "parsed by pdf-tables@2",
     )
 
 
@@ -200,7 +200,7 @@ async def test_a_scan_fails_the_parse_and_records_nothing() -> None:
 async def test_a_document_no_parser_reads_gets_one_manual_parse_task() -> None:
     pipeline = Pipeline(scan())
     activity = OpenManualParse(pipeline.store, clock=lambda: NOW)
-    failure = ParseFailure(document_id=pipeline.document_id.value, reason="pdf@1: no text layer")
+    failure = ParseFailure(document_id=pipeline.document_id.value, reason="pdf@2: no text layer")
     first = await activity.run(failure)
     again = await activity.run(failure)
     assert (first.created, again.created, again.task_id) == (True, False, first.task_id)
@@ -208,7 +208,7 @@ async def test_a_document_no_parser_reads_gets_one_manual_parse_task() -> None:
     assert (task.kind, task.status, task.reason, task.source_key) == (
         TaskKind.MANUAL_PARSE,
         TaskStatus.OPEN,
-        "pdf@1: no text layer",
+        "pdf@2: no text layer",
         KEY,
     )
     assert pipeline.record().status is DocumentStatus.FAILED
@@ -225,7 +225,7 @@ async def test_a_parsed_or_unknown_document_opens_no_task() -> None:
 
 
 async def test_registration_sends_the_parse_the_record_names() -> None:
-    pipeline = Pipeline(table_notification(), parser_version="pdf@1")
+    pipeline = Pipeline(table_notification(), parser_version="pdf@2")
     rulebook = MemoryRulebook()
     register = RegisterDocument(
         pipeline.chain, rulebook, enabled=True, raw_store=pipeline.raw, units=pipeline.store
@@ -233,14 +233,14 @@ async def test_registration_sends_the_parse_the_record_names() -> None:
     outcome = await register.run(
         RegisterRequest(parse=pipeline.request(published_at=date(2025, 3, 13)), regulator="CBIC")
     )
-    assert (outcome.created, outcome.parser_version) == (True, "pdf@1")
+    assert (outcome.created, outcome.parser_version) == (True, "pdf@2")
     record = rulebook.records[pipeline.document_id]
-    assert record.document.parser_version == "pdf@1"
+    assert record.document.parser_version == "pdf@2"
     assert record.document.clauses == PdfParser().parse(_raw(table_notification())).clauses
 
 
 def test_hints_name_what_the_chain_is_given() -> None:
-    pipeline = Pipeline(scan(), doc_type=DocumentType.STATUTE, parser_version="pdf@1")
+    pipeline = Pipeline(scan(), doc_type=DocumentType.STATUTE, parser_version="pdf@2")
     seen: list[ParseHints] = []
 
     class Spy:
@@ -250,7 +250,7 @@ def test_hints_name_what_the_chain_is_given() -> None:
 
     with pytest.raises(UnparsedDocumentError):
         ParseDocument(Spy(), pipeline.raw, units=pipeline.store)._parse(pipeline.request())
-    assert seen == [ParseHints(doc_type=DocumentType.STATUTE, parser_version="pdf@1")]
+    assert seen == [ParseHints(doc_type=DocumentType.STATUTE, parser_version="pdf@2")]
 
 
 def _raw(content: bytes) -> RawDocument:

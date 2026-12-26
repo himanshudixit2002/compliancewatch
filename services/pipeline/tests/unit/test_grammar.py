@@ -60,10 +60,10 @@ def test_the_recorded_01_2026_gives_exactly_five_mentions() -> None:
         for m in found
     ] == [
         ("en.p2", 106, 144, N, "01/2026-central tax", True),
-        ("en.p3", 53, 83, S, "39(6)@cgst-act", False),
-        ("en.p3", 265, 277, F, "GSTR-3B", False),
-        ("en.p3", 418, 447, S, "39(1)@cgst-act", False),
-        ("en.p3", 458, 497, R, "61(1)(i)@cgst-rules", False),
+        ("en.p3", 53, 82, S, "39(6)@cgst-act", False),
+        ("en.p3", 263, 275, F, "GSTR-3B", False),
+        ("en.p3", 415, 444, S, "39(1)@cgst-act", False),
+        ("en.p3", 455, 492, R, "61(1)(i)@cgst-rules", False),
     ]
 
 

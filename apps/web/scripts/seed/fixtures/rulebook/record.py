@@ -74,8 +74,8 @@ SCRIPTED_ANSWER = json.dumps(
                 "rule_key": MONTHLY_RULE,
                 "evidence_clause_ref": "en.p3",
                 "evidence_quote": (
-                    "hereby extends the due  date for furnishing the return in FORM GSTR-3B for "
-                    "the month of March, 2026 till the twenty -first day of April, 2026"
+                    "hereby extends the due date for furnishing the return in FORM GSTR-3B for "
+                    "the month of March, 2026 till the twenty-first day of April, 2026"
                 ),
                 "period": "2026-03",
                 "new_due_date": "2026-04-21",

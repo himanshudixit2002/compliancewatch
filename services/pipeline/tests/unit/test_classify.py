@@ -2,7 +2,7 @@
 document.classified and, for a conflict, its triage task.
 
 The documents are synthetic HTML pages (and one synthetic PDF) stored at the built-in sources
-(the chain parses them with html@1 and pdf@1), so the opening each is classified by is the one
+(the chain parses them with html@1 and pdf@2), so the opening each is classified by is the one
 written here."""
 
 from datetime import UTC, datetime
@@ -276,7 +276,7 @@ async def test_a_user_manual_is_irrelevant_by_the_title_it_is_listed_under() -> 
     listed = "User Manual for filing FORM GSTR-1 on the portal"
     pipeline = Pipeline()
     request = pipeline.stored(
-        PORTAL_MANUAL, media_type="application/pdf", title=listed, parser_version="pdf@1"
+        PORTAL_MANUAL, media_type="application/pdf", title=listed, parser_version="pdf@2"
     )
     assert await pipeline.classify(request) == (Route.IRRELEVANT, DocumentStatus.IRRELEVANT)
     (event,) = pipeline.events()
@@ -286,7 +286,7 @@ async def test_a_user_manual_is_irrelevant_by_the_title_it_is_listed_under() -> 
     )
     unlisted = Pipeline()
     by_its_parse = unlisted.stored(
-        PORTAL_MANUAL, media_type="application/pdf", parser_version="pdf@1"
+        PORTAL_MANUAL, media_type="application/pdf", parser_version="pdf@2"
     )
     assert await unlisted.classify(by_its_parse) == (Route.EXTRACT, DocumentStatus.CLASSIFIED), (
         "the parse's own title, the line after the cover, reads as no manual"

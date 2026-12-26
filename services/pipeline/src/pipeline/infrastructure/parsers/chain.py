@@ -2,9 +2,9 @@
 
 A document is parsed by the first parser of ``CHAIN`` that takes its media type and reads it:
 
-1. ``pdf@1`` (``PdfParser``): the PDF's text layer. It gives way to the next on a PDF with tables
+1. ``pdf@2`` (``PdfParser``): the PDF's text layer. It gives way to the next on a PDF with tables
    (``pdf_tables.has_tables``);
-2. ``pdf-tables@1`` (``PdfTableParser``): the same text with its table rows kept together;
+2. ``pdf-tables@2`` (``PdfTableParser``): the same text with its table rows kept together;
 3. ``html@1`` (``HtmlParser``): the page's text. It gives way to the next on a page with a data
    table (``html_tables.has_table``);
 4. ``html-tables@1`` (``HtmlTableParser``): the page with its table rows kept together.

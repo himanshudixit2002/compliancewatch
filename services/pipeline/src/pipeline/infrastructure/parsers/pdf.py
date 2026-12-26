@@ -2,8 +2,8 @@
 unparsed so a person can handle it (OCR is a later adapter).
 
 In the parser chain the text-layer parser gives way (``give_way_to_tables``) on a PDF with tables
-to the table-aware parser (``pdf_tables``), which keeps their rows together; what it gives for the
-PDFs it parses is unchanged, so ``pdf@1`` stays ``pdf@1``.
+to the table-aware parser (``pdf_tables``), which keeps their rows together; giving way changes
+nothing in what it gives for the PDFs it parses.
 """
 
 import io
@@ -29,8 +29,10 @@ from pipeline.infrastructure.parsers.text import (
 
 __all__ = ["PARSER_VERSION", "PdfParser", "UnparsedDocumentError"]
 
-PARSER_VERSION = "pdf@1"
-"""Bump when a change can alter the clause text or refs this parser gives for the same bytes."""
+PARSER_VERSION = "pdf@2"
+"""Bump when a change can alter the clause text or refs this parser gives for the same bytes. A
+pypdf release can: ``pdf@2`` is the text pypdf 7 extracts, and pypdf 6 (``pdf@1``) set some spaces
+elsewhere."""
 
 
 class PdfParser:
@@ -62,7 +64,7 @@ class PdfParser:
         if not any(clause.text.strip() for clause in clauses):
             raise UnparsedDocumentError("the PDF has no text layer")
         if self._give_way and has_tables(reader):
-            raise DeclinedDocumentError("the PDF has tables, which pdf-tables@1 keeps as rows")
+            raise DeclinedDocumentError("the PDF has tables, which pdf-tables@2 keeps as rows")
         clauses = renumber(clauses)
         languages = {clause.language for clause in clauses}
         language = languages.pop() if len(languages) == 1 else LANGUAGE_BILINGUAL

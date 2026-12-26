@@ -66,7 +66,7 @@ def test_pdf_parser_reads_the_english_cbic_notification() -> None:
     assert parsed.clauses[0].page == 1
     assert "2026" in " ".join(clause.text for clause in parsed.clauses)
     assert len({clause.clause_ref for clause in parsed.clauses}) == len(parsed.clauses)
-    assert parsed.parser_version == "pdf@1"
+    assert parsed.parser_version == "pdf@2"
     assert parsed.document_id == document_id_for(raw.sha256)
 
 
