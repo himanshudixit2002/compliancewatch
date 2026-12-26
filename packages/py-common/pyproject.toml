@@ -20,7 +20,7 @@ dependencies = [
   "opentelemetry-exporter-otlp-proto-http==1.45.3",  # CW_OTEL_PROTOCOL=http/protobuf
   "opentelemetry-instrumentation-fastapi==0.66b3",
   "opentelemetry-instrumentation-sqlalchemy==0.66b3",
-  "openfeature-sdk==0.10.0",
+  "openfeature-sdk==0.11.0",
   "pyjwt[crypto]>=2.10",  # py_common.auth: ES256 access tokens and JWKS
   "httpx2>=2.13",  # py_common.auth: JWKS fetches and service tokens from identity
   "domain-kernel",

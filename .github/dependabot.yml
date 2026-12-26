@@ -37,6 +37,14 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # @vercel/otel supports only the OpenTelemetry 2.x SDK line. API 1.10 and instrumentation
+      # 0.30x belong to the 3.x line, and their numbers make them minor updates here. Remove this
+      # when @vercel/otel supports 3.x. Patch releases and security updates are not affected.
+      - dependency-name: "@opentelemetry/api"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@opentelemetry/instrumentation"
+        update-types: ["version-update:semver-minor"]
     commit-message:
       prefix: build
       include: scope
