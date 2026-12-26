@@ -44,7 +44,7 @@ class ClientConfig:
 class PoliteClient:
     def __init__(
         self,
-        config: ClientConfig = ClientConfig(),  # noqa: B008 - frozen defaults
+        config: ClientConfig = ClientConfig(),
         *,
         transport: httpx2.BaseTransport | None = None,
         clock: Callable[[], float] = time.monotonic,

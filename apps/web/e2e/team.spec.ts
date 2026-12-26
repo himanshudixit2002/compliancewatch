@@ -40,7 +40,7 @@ test.describe("team", () => {
     await expect(colleague.locator("[data-slot='status-chip']")).toHaveText("Active");
 
     // Change roles: the current roles are ticked; the new ones show.
-    await colleague.getByRole("button", { name: "Change the roles of Example colleague" }).click();
+    await colleague.getByRole("button", { name: "Change roles of Example colleague" }).click();
     await expect(dialog.getByRole("checkbox", { name: "Staff" })).toBeChecked();
     await dialog.getByRole("checkbox", { name: "Compliance lead" }).check();
     await dialog.getByRole("button", { name: "Save roles" }).click();
@@ -50,7 +50,7 @@ test.describe("team", () => {
     // The last admin keeps the admin role: identity's 409 shows in the dialog.
     await rows
       .filter({ hasText: "(you)" })
-      .getByRole("button", { name: `Change the roles of ${owner.displayName}` })
+      .getByRole("button", { name: `Change roles of ${owner.displayName}` })
       .click();
     await expect(dialog).toContainText("only admin");
     await dialog.getByRole("checkbox", { name: "Owner" }).uncheck();

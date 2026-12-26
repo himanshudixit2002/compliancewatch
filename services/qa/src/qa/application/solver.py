@@ -139,7 +139,7 @@ class Solver:
         obligations: ObligationReader,
         ontology: Ontology,
         tracer: Tracer,
-        budget: Budget = Budget(),  # noqa: B008 - frozen default
+        budget: Budget = Budget(),
     ) -> None:
         self.rulebook = rulebook
         self.search = search

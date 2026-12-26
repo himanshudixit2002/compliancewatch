@@ -21,7 +21,7 @@ repos:
 
   # Python (ruff config lives in the root pyproject.toml)
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.10
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix, --exit-non-zero-on-fix]
@@ -35,7 +35,7 @@ repos:
         name: prettier
         entry: prettier --write --ignore-unknown
         language: node
-        additional_dependencies: ["prettier@3.9.9"]
+        additional_dependencies: ["prettier@3.10.3"]
         files: \.(ts|tsx|mts|cts|js|mjs|cjs|jsx|json|ya?ml|css)$
 
   # Secrets (guide section 13). Built from source on first run (pre-commit downloads Go if absent);

@@ -465,6 +465,7 @@ export type components = {
       external_ref?: string;
       /**
        * File
+       * Format: binary
        * @description The document: a PDF or an HTML page
        */
       file: string;

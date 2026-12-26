@@ -107,7 +107,7 @@ describe("TeamView", () => {
     const rows = container.querySelectorAll("tbody tr");
     expect(rows[0]?.textContent).toContain("(you)");
     expect(rows[0]?.querySelector("[data-slot='member-actions']")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Change the roles of Example owner" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Change roles of Example owner" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Disable Example owner" })).toBeNull();
     expect(rows[1]?.querySelector("[data-slot='member-actions']")).toBeNull();
     expect(rows[1]?.textContent).toContain("Disabled");

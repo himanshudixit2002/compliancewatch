@@ -69,7 +69,7 @@ test.describe("revocation", () => {
       await signInByPhone(colleague, phone, "/account");
       await expect(colleague.locator("dl[data-slot='key-value']")).toContainText("Staff");
       const row = page.locator("tbody tr").filter({ hasText: "Example promoted" });
-      await row.getByRole("button", { name: "Change the roles of Example promoted" }).click();
+      await row.getByRole("button", { name: "Change roles of Example promoted" }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("checkbox", { name: "Compliance lead" }).check();
       await dialog.getByRole("button", { name: "Save roles" }).click();
