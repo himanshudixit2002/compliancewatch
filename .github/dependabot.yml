@@ -17,6 +17,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The stack runs Langfuse v2, so llm-gateway pins the v2 SDK (services/llm-gateway/README.md).
+      # Remove this when the server moves. Security updates are not affected.
+      - dependency-name: langfuse
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: build
       include: scope
