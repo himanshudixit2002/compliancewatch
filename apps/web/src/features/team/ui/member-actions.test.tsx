@@ -37,7 +37,7 @@ describe("MemberActions", () => {
         lastAdmin={false}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Change the roles of Example staff" }));
+    await user.click(screen.getByRole("button", { name: "Change roles of Example staff" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("Roles of Example staff");
     expect(
@@ -76,7 +76,7 @@ describe("MemberActions", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: /Disable/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Change the roles of Example owner" }));
+    await user.click(screen.getByRole("button", { name: "Change roles of Example owner" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("only admin");
     await user.click(screen.getByRole("button", { name: "Save roles" }));

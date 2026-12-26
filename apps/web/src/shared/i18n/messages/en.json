@@ -3681,7 +3681,7 @@
   "team.rolesChanged": "{name}'s roles were changed. Their open sessions end.",
   "team.disabled": "{name} was disabled. Their open sessions end.",
   "team.changeRoles": "Change roles",
-  "team.changeRolesLabel": "Change the roles of {name}",
+  "team.changeRolesLabel": "Change roles of {name}",
   "team.rolesTitle": "Roles of {name}",
   "team.rolesBody": "Changing roles ends the person's open sessions; they sign in again with the new roles.",
   "team.lastAdminHint": "This is the account's only admin, so the admin role cannot be taken away.",
