@@ -1,5 +1,16 @@
 # ComplianceWatch monorepo
 
+Indian tax regulators publish dozens of notices a year, and most don't apply to a given business.
+ComplianceWatch finds the ones that do and turns each into a task with a due date, with reminders on
+WhatsApp in Hindi or English.
+
+- **Reads five official feeds** and checks each rule against the business's profile.
+- **Quotes the rule** in every answer, or says "not covered".
+- **Needs a person's approval** before any rule reaches a business.
+
+It has ten FastAPI services, a Next.js web app and a WhatsApp bot, with more than 5,500 automated
+tests. It covers GST today.
+
 > **What is here today.** uv workspace with the FastAPI service template for ten services, the shared
 > domain kernel (with the knowledge vocabulary: entity types, seven relation kinds, canonical names;
 > the financial year and recurrence value objects) and Ontology 0.2.0 (seventeen GST attributes with
