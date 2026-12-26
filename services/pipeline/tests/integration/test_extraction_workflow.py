@@ -458,7 +458,7 @@ def registered_notification(pipeline: Pipeline) -> ExtractionRequest:
         )
     )
     with pipeline.store() as unit:
-        unit.documents.record_parse(DocumentId(stored.document_id), "pdf@1")
+        unit.documents.record_parse(DocumentId(stored.document_id), "pdf@2")
         unit.documents.set_status(DocumentId(stored.document_id), DocumentStatus.CLASSIFIED)
     return ExtractionRequest(
         document_id=stored.document_id,

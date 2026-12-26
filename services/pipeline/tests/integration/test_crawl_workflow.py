@@ -175,7 +175,7 @@ async def test_a_crawl_stores_what_is_new_skips_what_is_known_and_moves_the_wate
     stored = [d for d in pipeline.documents() if d.source_url != known]
     assert [d.external_ref for d in stored] == ["01/2026-Central Tax", "17/2025-Central Tax"]
     assert all(d.status is DocumentStatus.CLASSIFIED for d in stored), "each a notification"
-    assert {d.parser_version for d in stored} == {"pdf@1"}, "prose stays with the text layer"
+    assert {d.parser_version for d in stored} == {"pdf@2"}, "prose stays with the text layer"
     assert all(pipeline.raw.files[d.storage_key].startswith(b"%PDF") for d in stored)
     topics = sorted(event.topic for event in pipeline.store.events)
     assert topics == (

@@ -71,7 +71,7 @@ def test_a_recorded_notification_registers_and_reads_back(client: TestClient, na
     }
     stored = client.get(f"/v1/rulebook/documents/{document.document_id}").json()
     assert [c["text"] for c in stored["clauses"]] == [c.text for c in document.clauses]
-    assert stored["parser_version"] == "pdf@1"
+    assert stored["parser_version"] == "pdf@2"
 
 
 def test_a_different_parse_of_the_same_bytes_is_a_conflict(client: TestClient) -> None:

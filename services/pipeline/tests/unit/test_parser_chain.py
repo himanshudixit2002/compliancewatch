@@ -1,9 +1,10 @@
 """The parser chain on recorded documents: a table-heavy notification (10/2025-Central Tax, a
-table of jurisdictions whose rows wrap over several lines) keeps its rows with pdf-tables@1,
-prose notifications stay with pdf@1 and their clauses, recorded listing pages keep their table
+table of jurisdictions whose rows wrap over several lines) keeps its rows with pdf-tables@2,
+prose notifications stay with pdf@2 and their clauses, recorded listing pages keep their table
 rows with html-tables@1, and a document parses with the parser that parsed it before."""
 
 import base64
+import hashlib
 import io
 import json
 from collections.abc import Callable
@@ -35,6 +36,7 @@ from pipeline.infrastructure.parsers import (
     HtmlTableParser,
     ParserChain,
     PdfParser,
+    PdfTableParser,
     has_table,
     has_tables,
 )
@@ -51,6 +53,11 @@ PROSE = (
     "centaltax-15-2025.pdf.json",
     "central-tax-13-2024-11072024.pdf.json",
 )
+RECORDED_TEXT = {
+    "pdf@2": "2701590e1bb3bde8943e29e93c8ed43009ea7de2c9c23566f7798cccf9db1f51",
+    "pdf-tables@2": "59673726723698139b5d647742b86323318eb520948a83a340cdf7cbcd54b3fe",
+}
+"""The SHA-256 of the refs and text each PDF parser gives for the recorded notifications."""
 
 
 def recorded_pdf(name: str) -> RawDocument:
@@ -68,7 +75,7 @@ def rows(parsed: ParsedDocument) -> list[list[str]]:
 
 def test_the_table_notification_keeps_each_row_with_its_cells() -> None:
     parsed = ParserChain().parse_as(recorded_pdf(TABLE_NOTIFICATION), ParseHints())
-    assert parsed.parser_version == "pdf-tables@1"
+    assert parsed.parser_version == "pdf-tables@2"
     found = rows(parsed)
     assert [row[:2] for row in found] == [
         ['"7.', "Alwar"],
@@ -103,20 +110,31 @@ def test_the_rows_and_their_ids_are_the_same_on_every_parse() -> None:
     assert [c.clause_ref for c in first.clauses] == [f"en.p{n}" for n in range(1, 25)]
 
 
-def test_a_document_pdf_1_parsed_before_keeps_its_clauses() -> None:
+def test_a_document_pdf_2_parsed_before_keeps_its_clauses() -> None:
     raw = recorded_pdf(TABLE_NOTIFICATION)
-    kept = ParserChain().parse_as(raw, ParseHints(parser_version="pdf@1"))
-    assert kept.parser_version == "pdf@1"
+    kept = ParserChain().parse_as(raw, ParseHints(parser_version="pdf@2"))
+    assert kept.parser_version == "pdf@2"
     assert kept.clauses == PdfParser().parse(raw).clauses
-    tables = ParserChain().parse_as(raw, ParseHints(parser_version="pdf-tables@1"))
-    assert tables.parser_version == "pdf-tables@1"
+    tables = ParserChain().parse_as(raw, ParseHints(parser_version="pdf-tables@2"))
+    assert tables.parser_version == "pdf-tables@2"
+
+
+@pytest.mark.parametrize("parser", [PdfParser(), PdfTableParser()])
+def test_a_pdf_parsers_version_names_one_text_for_the_same_bytes(parser: DocumentParser) -> None:
+    parses = [parser.parse(recorded_pdf(name)) for name in (TABLE_NOTIFICATION, *PROSE)]
+    clauses = [[clause.clause_ref, clause.text] for parsed in parses for clause in parsed.clauses]
+    digest = hashlib.sha256(json.dumps(clauses).encode()).hexdigest()
+    assert RECORDED_TEXT.get(parses[0].parser_version) == digest, (
+        "the clause text changed (a pypdf release can do it): bump this parser's PARSER_VERSION "
+        "and record its digest here, or the rulebook refuses stored documents (ADR-018)"
+    )
 
 
 @pytest.mark.parametrize("name", PROSE)
 def test_prose_notifications_stay_with_the_text_layer_parser(name: str) -> None:
     raw = recorded_pdf(name)
     parsed = ParserChain().parse_as(raw, ParseHints())
-    assert parsed.parser_version == "pdf@1"
+    assert parsed.parser_version == "pdf@2"
     assert parsed.clauses == PdfParser().parse(raw).clauses
 
 
@@ -197,13 +215,13 @@ def test_a_scan_is_unparsed_with_each_parsers_reason() -> None:
     raw = RawDocument.from_bytes(REF, blank_pdf(), "application/pdf")
     with pytest.raises(UnparsedDocumentError) as caught:
         ParserChain().parse_as(raw, ParseHints())
-    assert "pdf@1: UnparsedDocumentError: the PDF has no text layer" in str(caught.value)
-    assert "pdf-tables@1: UnparsedDocumentError" in str(caught.value)
+    assert "pdf@2: UnparsedDocumentError: the PDF has no text layer" in str(caught.value)
+    assert "pdf-tables@2: UnparsedDocumentError" in str(caught.value)
 
 
 def test_bytes_a_parser_cannot_open_are_unparsed_too() -> None:
     raw = RawDocument.from_bytes(REF, b"%PDF-1.7 not really a pdf", "application/pdf")
-    with pytest.raises(UnparsedDocumentError, match="pdf@1: "):
+    with pytest.raises(UnparsedDocumentError, match="pdf@2: "):
         ParserChain().parse_as(raw, ParseHints())
 
 

@@ -11,7 +11,11 @@ reviewed, a second run changes nothing, and the tool refuses to run outside loca
 token mode.
 """
 
+import base64
+import json
 from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
 from typing import Any, Final, cast
 
 import httpx2
@@ -19,13 +23,18 @@ import pytest
 
 from cw_demo.product.analysts import DRAFTER, FIRST_REVIEWER, NOTE, SECOND_REVIEWER
 from cw_demo.product.cli import main
-from cw_demo.product.client import Product, ProductError, ProductSettings
-from cw_demo.product.publish import DEFAULT_RULES, publish, rule_versions
+from cw_demo.product.client import GOLDEN, Product, ProductError, ProductSettings
+from cw_demo.product.publish import DEFAULT_RULES, notification_record, publish, rule_versions
+from cw_evals.qa.world import load_world
 from cw_mvp.app import CombinedApp
 from cw_mvp.testing import LOCALHOST, MEMORY_SERVICES, running_app
+from domain_kernel.documents import DocumentRef, RawDocument
 from domain_kernel.ids import RuleVersionId, UserId
 from domain_kernel.predicates import specification_to_mapping
 from ontology import load as load_ontology
+from pipeline.infrastructure.parsers import PdfParser
+from pipeline.infrastructure.rulebook_client import HttpRulebook
+from pipeline.testing import RECORDED_NOTIFICATIONS
 from rulebook.application.seed_loader import load_calendar
 from rulebook.domain.publication import DecisionAction
 from rulebook.infrastructure.memory import MemoryKnowledgeStore
@@ -34,6 +43,7 @@ WRITE_TOKEN: Final = "product-test-write-token"
 REVIEW_TOKEN: Final = "product-test-review-token"
 CALENDAR: Final = load_calendar(load_ontology())
 GSTR9: Final = "gstr9_annual"
+RECORDED: Final = Path(__file__).resolve().parents[4] / "services/pipeline/tests/fixtures/cbic"
 SERVICES: Final = {
     **MEMORY_SERVICES,
     "rulebook": {
@@ -157,6 +167,24 @@ def test_the_three_gstr3b_rules_are_published_and_still_need_review(
         record = uow.rule_versions.get(monthly)
     assert record is not None
     assert record.high_impact
+
+
+def test_the_pipelines_own_parse_of_a_published_notification_is_accepted(product: Product) -> None:
+    publish(product)
+    world = load_world(GOLDEN)
+    rulebook = HttpRulebook(token=WRITE_TOKEN, client=product.internal)
+    for spec in world.documents:
+        record = notification_record(world, spec)
+        recorded = json.loads(
+            (RECORDED / f"{RECORDED_NOTIFICATIONS[spec.own_ref]}.json").read_text()
+        )
+        raw = RawDocument.from_bytes(
+            DocumentRef(record.source_id, record.url),
+            base64.b64decode(recorded["data"]),
+            record.media_type,
+        )
+        answer = rulebook.register_document(replace(record, document=PdfParser().parse(raw)))
+        assert not answer.created, "the published parse is kept, not refused"
 
 
 def test_a_second_run_changes_nothing_and_the_fourth_rule_follows_on_demand(

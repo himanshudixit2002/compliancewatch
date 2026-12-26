@@ -226,7 +226,7 @@ async def test_a_recorded_notification_becomes_a_classified_extracted_candidate(
             "certain",
         )
         stored = ok(internal.get(f"{RULEBOOK}/documents/{document_id}"))
-        assert (stored["doc_type"], stored["parser_version"]) == ("notification", "pdf@1")
+        assert (stored["doc_type"], stored["parser_version"]) == ("notification", "pdf@2")
 
         extraction = pipeline.extraction_request(request, classified.doc_type)
         answer = await pipeline.extract(internal).run(extraction)

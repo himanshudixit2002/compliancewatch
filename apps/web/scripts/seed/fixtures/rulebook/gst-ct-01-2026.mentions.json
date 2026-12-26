@@ -12,33 +12,33 @@
     {
       "clause_ref": "en.p3",
       "entity_type": "section",
-      "text": "sub -section (6) of section 39",
+      "text": "sub-section (6) of section 39",
       "span_start": 53,
-      "span_end": 83,
+      "span_end": 82,
       "proposed_name": "39(6)@cgst-act"
     },
     {
       "clause_ref": "en.p3",
       "entity_type": "form",
       "text": "FORM GSTR-3B",
-      "span_start": 265,
-      "span_end": 277,
+      "span_start": 263,
+      "span_end": 275,
       "proposed_name": "GSTR-3B"
     },
     {
       "clause_ref": "en.p3",
       "entity_type": "section",
       "text": "sub-section (1) of section 39",
-      "span_start": 418,
-      "span_end": 447,
+      "span_start": 415,
+      "span_end": 444,
       "proposed_name": "39(1)@cgst-act"
     },
     {
       "clause_ref": "en.p3",
       "entity_type": "rule",
-      "text": "clause (i) of sub -rule (1) of  rule 61",
-      "span_start": 458,
-      "span_end": 497,
+      "text": "clause (i) of sub-rule (1) of rule 61",
+      "span_start": 455,
+      "span_end": 492,
       "proposed_name": "61(1)(i)@cgst-rules"
     }
   ]

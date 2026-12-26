@@ -211,16 +211,16 @@ itself on them (`name@version`).
 
 | Parser | Takes | Gives |
 | --- | --- | --- |
-| `pdf@1` (`PdfParser`) | PDF | the text layer, split into paragraphs and numbered items; it gives way on a PDF with tables |
-| `pdf-tables@1` (`PdfTableParser`) | PDF | the same text, read in pypdf's layout mode, with each table row one clause of its cells joined by ` \| ` |
+| `pdf@2` (`PdfParser`) | PDF | the text layer, split into paragraphs and numbered items; it gives way on a PDF with tables |
+| `pdf-tables@2` (`PdfTableParser`) | PDF | the same text, read in pypdf's layout mode, with each table row one clause of its cells joined by ` \| ` |
 | `html@1` (`HtmlParser`) | HTML | the text of the page's blocks, every table cell a paragraph; it gives way on a page with a data table |
 | `html-tables@1` (`HtmlTableParser`) | HTML | headings, paragraphs, and each table row one clause of its cells, the header row first |
 | `manual@1` (`domain.transcripts`) | an analyst's transcript | the transcript's blocks, the same way |
 
 A parser that gives way (`DeclinedDocumentError`) is asked again, to parse as it always did, when
-no later one reads the document, so a PDF the text-layer parser read before still parses. The
-text-layer parsers give the same clauses as before for every document they parse, so `pdf@1` and
-`html@1` keep their versions. The table-aware PDF parser finds rows on the layout grid: a wrapped
+no later one reads the document, so a PDF the text-layer parser read before still parses. Giving
+way changes nothing in the clauses a text-layer parser gives, so it needed no new version of
+`pdf` or `html`. The table-aware PDF parser finds rows on the layout grid: a wrapped
 row (a line of three or more cells with lines hanging under its last cell, as the entries of a
 jurisdiction table), aligned rows (lines whose cells start in the same columns), a single row of a
 row's columns found elsewhere in the document, and a cell's second paragraph; the rest is text.
@@ -238,8 +238,14 @@ the code has its parser. A version the chain no longer has is passed over; the r
 the first parse it stored (ADR-018). A document an analyst transcribed is always parsed from the
 transcript its record names (`raw_document.transcript_key`).
 
-When no parser reads a document, `UnparsedDocumentError` names each parser's reason (`pdf@1:
-UnparsedDocumentError: the PDF has no text layer; pdf-tables@1: ...`); a parser that cannot open
+A pypdf release can change a PDF's clause text for the same bytes, and then both PDF parsers get a
+new version. pypdf 7 did: it sets some spaces elsewhere than pypdf 6 (`sub-section` where `pdf@1`
+read `sub -section`), so `pdf@1` and `pdf-tables@1` became `pdf@2` and `pdf-tables@2`. Only white
+space moved: the recorded documents keep the same clauses and refs, and documents registered
+before keep their first parse.
+
+When no parser reads a document, `UnparsedDocumentError` names each parser's reason (`pdf@2:
+UnparsedDocumentError: the PDF has no text layer; pdf-tables@2: ...`); a parser that cannot open
 the bytes counts as one that does not read them. OCR is not built.
 
 ## The crawl

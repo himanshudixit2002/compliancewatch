@@ -25,7 +25,7 @@ missing data, not as an empty queue.
 1. How many, and since when: `GET /v1/pipeline/tasks?status=open&kind=manual_parse` on the
    internal listener (in token mode with an analyst's, reviewer's or admin's access token). The
    tasks come oldest first, each with its document (source, title, reference, URL) and `reason`:
-   every parser's own reason, such as `pdf@1: UnparsedDocumentError: the PDF has no text layer`.
+   every parser's own reason, such as `pdf@2: UnparsedDocumentError: the PDF has no text layer`.
 2. One source or many: group the open tasks by `source_key`. Many tasks from one source since a
    date point at that site; the reasons say whether its files lost their text layer, are a type
    no parser takes, or do not open at all.

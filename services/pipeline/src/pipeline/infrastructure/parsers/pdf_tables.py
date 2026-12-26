@@ -1,6 +1,6 @@
-"""PDF tables kept as rows: the table-aware PDF parser, ``pdf-tables@1``.
+"""PDF tables kept as rows: the table-aware PDF parser, ``pdf-tables@2``.
 
-The text-layer parser (``pdf@1``) reads a PDF's text in the order the page draws it, so a table
+The text-layer parser (``pdf@2``) reads a PDF's text in the order the page draws it, so a table
 comes out as its cells one after another and a wrapped cell is split from the rest of its row.
 This parser reads each page in pypdf's layout mode, which puts the text on a grid of characters
 where it stands on the page, and finds the rows in it. A cell is a run of text; two cells on a
@@ -42,8 +42,10 @@ from pipeline.domain.structure import Block, Paragraph, Table, clauses_of, norma
 from pipeline.infrastructure.parsers.text import split_clauses
 from py_common.logging import get_logger
 
-PARSER_VERSION: Final = "pdf-tables@1"
-"""Bump when a change can alter the clause text or refs this parser gives for the same bytes."""
+PARSER_VERSION: Final = "pdf-tables@2"
+"""Bump when a change can alter the clause text or refs this parser gives for the same bytes. A
+pypdf release can: ``pdf-tables@2`` reads the layout grid of pypdf 7, ``pdf-tables@1`` read that
+of pypdf 6."""
 GAP: Final = 3
 """Spaces that part two cells on a line of the layout grid."""
 HANG: Final = 8

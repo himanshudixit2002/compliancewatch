@@ -10,8 +10,8 @@ gstr9_annual is published when asked for (``--rule gstr9_annual``).
 1. The recorded CBIC notifications the world uses are registered through the rulebook's pipeline
    write route, with the pipeline's own client (``HttpRulebook``) and the write token: each one's
    clauses as its golden extraction case recorded them, under the source listing's title and
-   date. Registering is idempotent, and a notification registered before with the same clauses
-   (``make web-seed`` registers 01/2026) answers with the stored one.
+   date. Registering is idempotent, and a notification registered before, by this parser version
+   or another (``make web-seed`` registers 01/2026), answers with the stored one.
 2. Each rule's latest version (``GET /v1/rulebook/rules/{rule_key}/versions``) is cited with the
    world's quotes, which the rulebook verifies against the stored clause, submitted by
    ``analysts.DRAFTER`` tagged high impact, approved by both synthetic reviewers with
@@ -32,6 +32,7 @@ from cw_demo.product.analysts import DRAFTER, FIRST_REVIEWER, NOTE, REVIEWERS
 from cw_demo.product.client import GOLDEN, Product, ProductError, ok, problem_slug
 from cw_evals.qa.world import (
     MEDIA_TYPE,
+    RECORDED_PARSER,
     REGULATOR,
     SOURCE_ID,
     DocumentSpec,
@@ -46,7 +47,6 @@ from pipeline.domain.errors import (
     RulebookUnavailableError,
 )
 from pipeline.domain.knowledge import DocumentRecord
-from pipeline.infrastructure.parsers.pdf import PARSER_VERSION
 from pipeline.infrastructure.rulebook_client import HttpRulebook
 
 RULEBOOK: Final = "/v1/rulebook"
@@ -118,7 +118,7 @@ def notification_record(world: WorldSpec, spec: DocumentSpec) -> DocumentRecord:
         case.document,
         title=str(source.get("title") or case.document.title),
         published_at=spec.published_on,
-        parser_version=PARSER_VERSION,
+        parser_version=RECORDED_PARSER,
     )
     fetched = source.get("fetched_at")
     return DocumentRecord(

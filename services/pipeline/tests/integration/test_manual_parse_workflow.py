@@ -241,7 +241,7 @@ async def test_a_document_no_parser_reads_opens_a_task_and_is_not_registered(
         TaskKind.MANUAL_PARSE,
         TaskStatus.OPEN,
     )
-    assert task.reason.startswith("UnparsedDocumentError: pdf@1: UnparsedDocumentError")
+    assert task.reason.startswith("UnparsedDocumentError: pdf@2: UnparsedDocumentError")
     (record,) = pipeline.store.documents.values()
     assert record.status is DocumentStatus.FAILED
     assert (pipeline.rulebook.calls, pipeline.rulebook.records) == (0, {})
@@ -270,7 +270,7 @@ async def test_an_upload_ingests_from_the_stored_document(
     assert (result.parse_failed, result.registered, result.parser_version) == (
         False,
         True,
-        "pdf-tables@1",
+        "pdf-tables@2",
     )
     assert result.storage_key == stored.storage_key
     assert scheduled(history)[:3] == [
@@ -283,7 +283,7 @@ async def test_an_upload_ingests_from_the_stored_document(
     assert STORE_PATCH not in patches(history)
     record = pipeline.rulebook.records[DocumentId(stored.document_id)]
     assert (record.document.parser_version, record.document.title) == (
-        "pdf-tables@1",
+        "pdf-tables@2",
         "Example upload",
     )
     assert pipeline.store.documents[DocumentId(stored.document_id)].status is (

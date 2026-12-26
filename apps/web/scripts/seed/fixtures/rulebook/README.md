@@ -8,7 +8,7 @@ PDF the pipeline's tests already keep.
 
 | File                            | Sent to                                                        | Recorded from                                                                                                                                                 |
 | ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gst-ct-01-2026.document.json`  | `PUT /v1/rulebook/documents/{document_id}`                     | `PdfParser` (`pipeline.infrastructure.parsers`, `pdf@1`) over the recorded PDF; the body `HttpRulebook.register_document` builds                              |
+| `gst-ct-01-2026.document.json`  | `PUT /v1/rulebook/documents/{document_id}`                     | `PdfParser` (`pipeline.infrastructure.parsers`, `pdf@2`) over the recorded PDF; the body `HttpRulebook.register_document` builds                              |
 | `gst-ct-01-2026.mentions.json`  | `PUT /v1/rulebook/documents/{document_id}/mentions`            | the mention grammar (`pipeline.domain.grammar`, `grammar@1`) through `MentionStage`, the body `HttpRulebook.submit_mentions` builds                           |
 | `gst-ct-01-2026.relations.json` | `PUT /v1/rulebook/documents/{document_id}/relation-candidates` | `RelationStage` (`extraction.rule_relations@1`) over the scripted answer the demo's knowledge-flow test uses, the body `HttpRulebook.submit_relations` builds |
 

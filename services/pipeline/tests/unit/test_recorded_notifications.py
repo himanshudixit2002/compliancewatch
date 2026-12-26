@@ -54,7 +54,7 @@ def test_a_recorded_notification_replays_and_parses(
     source_id = SOURCES["cbic_notifications"].source_id
     raw = adapter.fetch(DocumentRef(source_id, CBIC_PDF + file_name, external_ref=number))
     parsed = PdfParser().parse(raw)
-    assert parsed.parser_version == "pdf@1"
+    assert parsed.parser_version == "pdf@2"
     assert parsed.language == "en"
     assert parsed.doc_type is DocumentType.NOTIFICATION
     assert parsed.document_id == document_id_for(raw.sha256)
