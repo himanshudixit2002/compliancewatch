@@ -23,7 +23,7 @@ export default async function ModelRoutesPage() {
   const rows = await getModels();
   if (!rows.ok) return <ServiceError heading={SCREEN.title} error={rows.error} />;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-6xl flex-col gap-6">
       <ModelsView
         title={SCREEN.title}
         crumbs={breadcrumbsFor("admin.llm.models")}

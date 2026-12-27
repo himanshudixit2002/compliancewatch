@@ -41,52 +41,60 @@ export function PromptsView({ title, crumbs, rows, note }: PromptsViewProps) {
       {rows.length === 0 ? (
         <EmptyState title={t("llm.prompts.emptyTitle")} body={t("llm.prompts.emptyBody")} />
       ) : (
-        <Table scrollLabel={t("llm.prompts.tableRegion")}>
-          <TableCaption className="text-left text-sm text-fg-muted">
-            {t("llm.prompts.caption", { count: rows.length })}
-          </TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("llm.prompts.column.prompt")}</TableHead>
-              <TableHead>{t("llm.prompts.column.owner")}</TableHead>
-              <TableHead>{t("llm.prompts.column.evals")}</TableHead>
-              <TableHead>{t("llm.prompts.column.hash")}</TableHead>
-              <TableHead>{t("llm.prompts.column.description")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.key} data-prompt={row.key}>
-                <TableCell className="align-top">
-                  <code className="font-mono text-sm text-fg">{row.key}</code>
-                </TableCell>
-                <TableCell className="align-top text-sm">{row.owner}</TableCell>
-                <TableCell className="align-top text-sm">
-                  {row.unguarded ? (
-                    <StatusChip status="no_evals" tone="warning" label={t("llm.prompts.noEvals")} />
-                  ) : (
-                    String(row.evalCases)
-                  )}
-                </TableCell>
-                <TableCell className="align-top">
-                  {row.sha256 === null || row.shortHash === null ? (
-                    <span className="text-sm text-fg-muted">{t("common.none")}</span>
-                  ) : (
-                    <span className="flex items-center gap-1">
-                      <code className="font-mono text-xs text-fg-muted">{row.shortHash}</code>
-                      <CopyButton
-                        value={row.sha256}
-                        label={t("llm.prompts.copyHash", { prompt: row.key })}
-                        size="sm"
-                      />
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className="max-w-prose align-top text-sm">{row.description}</TableCell>
+        <div className="overflow-hidden rounded-lg border border-line bg-surface-raised">
+          <Table scrollLabel={t("llm.prompts.tableRegion")}>
+            <TableCaption className="sr-only">
+              {t("llm.prompts.caption", { count: rows.length })}
+            </TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("llm.prompts.column.prompt")}</TableHead>
+                <TableHead>{t("llm.prompts.column.owner")}</TableHead>
+                <TableHead>{t("llm.prompts.column.evals")}</TableHead>
+                <TableHead>{t("llm.prompts.column.hash")}</TableHead>
+                <TableHead>{t("llm.prompts.column.description")}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.key} data-prompt={row.key}>
+                  <TableCell className="align-top whitespace-normal">
+                    <code className="font-mono text-sm break-all text-fg">{row.key}</code>
+                  </TableCell>
+                  <TableCell className="align-top text-sm whitespace-normal">{row.owner}</TableCell>
+                  <TableCell className="align-top text-sm tabular-nums">
+                    {row.unguarded ? (
+                      <StatusChip
+                        status="no_evals"
+                        tone="warning"
+                        label={t("llm.prompts.noEvals")}
+                      />
+                    ) : (
+                      String(row.evalCases)
+                    )}
+                  </TableCell>
+                  <TableCell className="align-top whitespace-nowrap">
+                    {row.sha256 === null || row.shortHash === null ? (
+                      <span className="text-sm text-fg-muted">{t("common.none")}</span>
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <code className="font-mono text-xs text-fg-muted">{row.shortHash}</code>
+                        <CopyButton
+                          value={row.sha256}
+                          label={t("llm.prompts.copyHash", { prompt: row.key })}
+                          size="sm"
+                        />
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="max-w-md align-top text-sm break-words whitespace-normal">
+                    {row.description}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </div>
   );
