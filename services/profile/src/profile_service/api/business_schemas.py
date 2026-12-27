@@ -142,6 +142,13 @@ class BusinessOut(BaseModel):
         )
 
 
+class BusinessesSummaryOut(BaseModel):
+    total_businesses: int
+    total_registrations: int
+    truncated: bool = False
+    items: list["BusinessSummaryOut"]
+
+
 class BusinessSummaryOut(BaseModel):
     id: UUID
     name: str

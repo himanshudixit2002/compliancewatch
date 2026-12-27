@@ -42,6 +42,7 @@ from identity.api.admin import router as admin_router
 from identity.api.audit import router as audit_router
 from identity.api.auth import router as auth_router
 from identity.api.data_requests import router as data_requests_router
+from identity.api.enterprise import router as enterprise_router
 from identity.api.entitlements import router as entitlements_router
 from identity.api.erasures import router as erasures_router
 from identity.api.router import router
@@ -60,6 +61,7 @@ from identity.application.data_requests import (
     RequestExport,
 )
 from identity.application.dev_personas import ProvisionDevPersona
+from identity.application.enterprise import MemoryEnterpriseStore
 from identity.application.entitlements import ReadEntitlements, SeatCheck
 from identity.application.erasure import CheckErasure
 from identity.application.sessions import ExchangeSession, IssueServiceToken
@@ -78,6 +80,7 @@ from identity.domain.billing import PLANS, BillingProvider
 from identity.domain.channel_consent import ChannelUnitOfWorkFactory
 from identity.domain.data_requests import DataRequestDirectory, ExportSource
 from identity.domain.directory import TenantDirectory
+from identity.domain.enterprise import EnterpriseStore
 from identity.domain.entitlements import Limits
 from identity.domain.errors import (
     BillingDisabledError,
@@ -119,6 +122,7 @@ from identity.infrastructure.audit_reader import PostgresAuditReader
 from identity.infrastructure.billing.memory import MemoryBillingProvider
 from identity.infrastructure.billing.razorpay import RazorpayBillingProvider
 from identity.infrastructure.data_request_metrics import register_data_request_gauges
+from identity.infrastructure.enterprise_store import PostgresEnterpriseStore
 from identity.infrastructure.export_sources import HttpExportSource
 from identity.infrastructure.flags import OpenFeatureFlags
 from identity.infrastructure.memory import (
@@ -135,6 +139,7 @@ from identity.infrastructure.repository import (
     PostgresTenantDirectory,
     PostgresUnitOfWorkFactory,
 )
+from identity.infrastructure.sso import OidcSsoVerifier
 from identity.settings import IdentitySettings
 from identity.wiring import Wiring
 from py_common.app import create_app, module_app
@@ -271,6 +276,7 @@ def export_sources(settings: IdentitySettings, minter: IssuerMinter) -> list[Exp
 def wire(
     settings: IdentitySettings,
     *,
+    enterprise_store: EnterpriseStore | None = None,
     flags: FeatureFlags | None = None,
     sources: Sequence[ExportSource] | None = None,
 ) -> Wiring:
@@ -298,6 +304,9 @@ def wire(
         tenants = MemoryTenantDirectory(memory)
         idempotency = MemoryIdempotencyStore()
         erased = memory.erased
+        resolved_enterprise: EnterpriseStore = (
+            enterprise_store if enterprise_store is not None else MemoryEnterpriseStore()
+        )
     else:
         postgres = PostgresUnitOfWorkFactory.from_url(settings.database_url)
         unit_of_work, ping = postgres, postgres.ping
@@ -307,6 +316,11 @@ def wire(
         tenants = PostgresTenantDirectory(postgres.engine)
         idempotency = SqlAlchemyIdempotencyStore(postgres.engine)
         erased = PostgresErasedTenants.pooled(settings.database_url)
+        resolved_enterprise = (
+            enterprise_store
+            if enterprise_store is not None
+            else PostgresEnterpriseStore(postgres.engine)
+        )
 
     async def store_ready() -> bool:
         return await run_in_threadpool(ping)
@@ -343,6 +357,7 @@ def wire(
         if billing is None
         else ReceiveBillingWebhook(billing, unit_of_work, max_quantity=max_quantity),
         keys=keys,
+        minter=minter,
         provider=provider,
         dev_provider=dev_provider,
         provision_dev_persona=provision_dev_persona,
@@ -371,7 +386,10 @@ def wire(
             export_sources(settings, minter) if sources is None else sources,
             concurrency=settings.identity_export_concurrency,
             deadline_seconds=settings.identity_export_deadline_seconds,
+            api_key_reader=resolved_enterprise.list_api_keys,
+            impersonation_reader=resolved_enterprise.list_impersonations,
         ),
+        enterprise_store=resolved_enterprise,
         data_request_directory=directory,
         tenant_directory=tenants,
         list_tenants=ListTenants(unit_of_work, tenants),
@@ -421,7 +439,12 @@ def build_app(
     """``flags`` replaces the OpenFeature flags and ``export_sources`` the services an export
     calls (tests and demos)."""
     settings = settings or IdentitySettings(service_name=SERVICE_NAME)
-    wiring = wire(settings, flags=flags, sources=export_sources)
+    wiring = wire(
+        settings,
+        flags=flags,
+        sources=export_sources,
+    )
+    enterprise_store = wiring.enterprise_store
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -439,6 +462,7 @@ def build_app(
             admin_router,
             entitlements_router,
             data_requests_router,
+            enterprise_router,
             erasures_router,
         ],
         settings=settings,
@@ -449,6 +473,17 @@ def build_app(
         erased_tenants=wiring.erased_tenants,
     )
     app.state.wiring = wiring
+    app.state.enterprise_store = enterprise_store
+    app.state.sso_verifier = (
+        OidcSsoVerifier(
+            provider=settings.sso_provider_name.strip() or "sso",
+            issuer=settings.sso_issuer.strip(),
+            audience=settings.sso_audience.strip(),
+            jwks_url=settings.sso_jwks_url.strip(),
+        )
+        if settings.sso_configured
+        else None
+    )
     install_data_request_metrics(app, wiring)
     return app
 

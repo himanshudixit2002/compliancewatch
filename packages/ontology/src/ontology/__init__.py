@@ -37,8 +37,8 @@ WORDING_VERSION = "0.1.0"
 """Version of the English wording; equals ``version`` in ``wording.en.yaml``. Wording is
 versioned apart from the attribute set: rewording a question changes no predicate."""
 
-WORDING_LANGUAGES = ("en",)
-"""Languages this package ships wording for. Hindi arrives with the Hindi interface."""
+WORDING_LANGUAGES = ("en", "hi")
+"""Languages this package ships wording for (Hindi is marked needs_review until reviewed)."""
 
 
 def data_path() -> Traversable:

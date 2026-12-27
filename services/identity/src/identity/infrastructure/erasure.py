@@ -17,7 +17,7 @@ neither; ``audit.event`` is never erased.
 """
 
 from dataclasses import replace
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy import Connection, or_, select, update
 
@@ -102,6 +102,8 @@ class PostgresIdentityEraser(PostgresTenantEraser):
         tables: dict[str, int] = {}
         tables["user_subject"] = delete_rows(connection, "user_subject", tenant_id)
         tables["app_user"] = delete_rows(connection, "app_user", tenant_id)
+        tables["api_key"] = delete_rows(connection, "api_key", tenant_id)
+        tables["admin_impersonation"] = delete_rows(connection, "admin_impersonation", tenant_id)
         tables["idempotency_key"] = delete_rows(connection, "idempotency_key", tenant_id)
         tables["consent_record"] = _pseudonymise_consents(connection, tenant_id, self._pepper)
         tables["billing_customer"] = _pseudonymise_customer(connection, tenant_id, self._pepper)
@@ -184,15 +186,30 @@ class MemoryIdentityEraser:
         *,
         pepper: bytes,
         idempotency: MemoryIdempotencyStore | None = None,
+        enterprise: Any | None = None,
     ) -> None:
         if not pepper:
             raise ValueError("identity's erasure needs the erasure pepper")
         self._store = store
         self._pepper = pepper
         self._idempotency = idempotency
+        self._enterprise = enterprise
 
     def erase(self, tenant_id: TenantId) -> Erased:
         store = self._store
+        api_keys_deleted = 0
+        impersonations_deleted = 0
+        if self._enterprise is not None and hasattr(self._enterprise, "_keys"):
+            with self._enterprise._lock:
+                keys = [k for k, r in self._enterprise._keys.items() if r.tenant_id == tenant_id]
+                for k in keys:
+                    del self._enterprise._keys[k]
+                api_keys_deleted = len(keys)
+                kept_imps = [
+                    r for r in self._enterprise._impersonations if r.tenant_id != tenant_id
+                ]
+                impersonations_deleted = len(self._enterprise._impersonations) - len(kept_imps)
+                self._enterprise._impersonations[:] = kept_imps
         with store.lock:
             subjects = [
                 key for key, entry in store.subjects.items() if entry.tenant_id == tenant_id
@@ -254,6 +271,8 @@ class MemoryIdentityEraser:
                 "billing_start": starts,
                 "outbox_event": 0,
                 "tenant": tenants,
+                "api_key": api_keys_deleted,
+                "admin_impersonation": impersonations_deleted,
             },
             RETAINED,
         )

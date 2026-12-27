@@ -12,9 +12,16 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
-from domain_kernel.access import REGULATORY_ROLES, Principal, Role
+from domain_kernel.access import (
+    REGULATORY_ROLES,
+    TENANT_MEMBER_ROLES,
+    Principal,
+    PrincipalKind,
+    Role,
+)
 from eval_service.wiring import Wiring
-from py_common.auth.fastapi import require_roles
+from py_common.auth.errors import AuthForbiddenError, AuthTokenRequiredError
+from py_common.auth.fastapi import CurrentPrincipal, authenticator_of, require_roles
 
 
 def wiring(request: Request) -> Wiring:
@@ -22,6 +29,19 @@ def wiring(request: Request) -> Wiring:
     return wired
 
 
+async def admin_or_service(request: Request, principal: CurrentPrincipal) -> Principal:
+    if not principal.is_authenticated:
+        if authenticator_of(request).mode == "token":
+            raise AuthTokenRequiredError()
+        return principal
+    if principal.kind is PrincipalKind.SERVICE or principal.has_role(Role.ADMIN):
+        return principal
+    raise AuthForbiddenError("Requires admin role or an internal service token")
+
+
 Wired = Annotated[Wiring, Depends(wiring)]
 Admin = Annotated[Principal, Depends(require_roles(Role.ADMIN))]
+AdminOrService = Annotated[Principal, Depends(admin_or_service)]
+Reviewer = Annotated[Principal, Depends(require_roles((Role.REVIEWER, Role.ADMIN)))]
 Operator = Annotated[Principal, Depends(require_roles(REGULATORY_ROLES))]
+AnyUser = Annotated[Principal, Depends(require_roles(TENANT_MEMBER_ROLES | REGULATORY_ROLES))]

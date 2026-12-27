@@ -24,6 +24,7 @@ from notification.api.notifications import router as notifications_router
 from notification.api.receipts import router as receipts_router
 from notification.api.recipients import router as recipients_router
 from notification.api.router import router
+from notification.api.webhooks import router as webhooks_router
 from notification.composition import wire
 from notification.domain.channels import ChannelAdapter
 from notification.domain.errors import (
@@ -120,7 +121,14 @@ def build_app(
     app = create_app(
         service_name=SERVICE_NAME,
         version=__version__,
-        routers=[router, recipients_router, notifications_router, receipts_router, bulk_router],
+        routers=[
+            router,
+            recipients_router,
+            notifications_router,
+            receipts_router,
+            bulk_router,
+            webhooks_router,
+        ],
         settings=settings,
         readiness_checks=[("store", wiring.store_ready)],
         problem_status=PROBLEM_STATUS,
@@ -128,6 +136,9 @@ def build_app(
         erased_tenants=wiring.erased_tenants,
     )
     app.state.wiring = wiring
+    app.state.webhook_store = wiring.webhook_store
+    key = settings.webhook_secret_key
+    app.state.webhook_secret_key = None if key is None else key.get_secret_value()
     install_pending_metrics(app, wiring)
     return app
 

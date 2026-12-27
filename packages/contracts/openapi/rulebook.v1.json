@@ -4047,6 +4047,76 @@
         "title": "ReviewItemOut",
         "type": "object"
       },
+      "ReviewSampleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "regulator": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regulator"
+          },
+          "sample_size": {
+            "default": 5,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional seed for deterministic sampling",
+            "title": "Seed"
+          }
+        },
+        "title": "ReviewSampleIn",
+        "type": "object"
+      },
+      "ReviewSampleOut": {
+        "properties": {
+          "requested": {
+            "title": "Requested",
+            "type": "integer"
+          },
+          "sampled": {
+            "items": {
+              "$ref": "#/components/schemas/QueuedTaskOut"
+            },
+            "title": "Sampled",
+            "type": "array"
+          },
+          "total_eligible": {
+            "title": "Total Eligible",
+            "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requested",
+          "total_eligible",
+          "sampled"
+        ],
+        "title": "ReviewSampleOut",
+        "type": "object"
+      },
       "ReviewStatsOut": {
         "properties": {
           "by_regulator": {
@@ -7895,6 +7965,103 @@
           }
         ],
         "summary": "Reject a candidate with a reason",
+        "tags": [
+          "rulebook",
+          "review"
+        ]
+      }
+    },
+    "/v1/rulebook/review/samples": {
+      "post": {
+        "operationId": "sample_review_tasks_v1_rulebook_review_samples_post",
+        "parameters": [
+          {
+            "description": "Shared secret for analyst actions (CW_RULEBOOK_REVIEW_TOKEN), accepted when CW_AUTH_MODE is header or dual and the request carries no bearer token",
+            "in": "header",
+            "name": "x-cw-review-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Shared secret for analyst actions (CW_RULEBOOK_REVIEW_TOKEN), accepted when CW_AUTH_MODE is header or dual and the request carries no bearer token",
+              "title": "X-Cw-Review-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSampleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSampleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Select a QA audit sample from decided review tasks",
         "tags": [
           "rulebook",
           "review"

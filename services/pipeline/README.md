@@ -928,3 +928,7 @@ docker build -f services/pipeline/Dockerfile -t compliancewatch-pipeline .
 ```
 
 Package `pipeline`, dev port 8010, Postgres schema `pipeline`. Details: [docs/onboarding/local-dev.md](../../docs/onboarding/local-dev.md).
+
+## Backfill API
+
+- `POST`/`GET /v1/pipeline/backfills` and `GET /v1/pipeline/backfills/{backfill_id}` record audited (`pipeline.backfill.queue`) backfill requests for known sources. When `CW_PIPELINE_CRAWL_ENABLED=true`, `POST` dispatches via `StartBackfill` and transitions status to `dispatched` (or `failed` on start error); otherwise records remain `queued`.

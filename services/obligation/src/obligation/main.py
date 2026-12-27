@@ -26,9 +26,11 @@ from starlette.concurrency import run_in_threadpool
 from domain_kernel.erasure import ErasedTenants
 from domain_kernel.errors import DomainError, InvalidTransitionError
 from obligation import __version__
+from obligation.api.evidence import router as evidence_router
 from obligation.api.router import business_router, public_router, router
 from obligation.application.changes import ApplyDeadlineChange, CloseObligation, WithdrawRule
 from obligation.application.error_reports import ListErrorReports, ReportError
+from obligation.application.evidence import MemoryEvidenceStore
 from obligation.application.export import ExportTenantData
 from obligation.application.materialise import MaterialiseObligations
 from obligation.application.queries import ListBusinessObligations, ListObligations
@@ -52,9 +54,11 @@ from obligation.domain.errors import (
     ProfileUnavailableError,
     RulebookUnavailableError,
 )
+from obligation.domain.evidence import EvidenceStore
 from obligation.domain.flags import FeatureFlags
 from obligation.domain.ports import ProfileNodes, RuleVersionReader, TenantMembers
 from obligation.domain.repository import UnitOfWorkFactory
+from obligation.infrastructure.evidence_store import PostgresEvidenceStore
 from obligation.infrastructure.flags import OpenFeatureFlags
 from obligation.infrastructure.identity_client import HttpTenantMembers
 from obligation.infrastructure.memory import MemoryStore
@@ -97,6 +101,7 @@ def wire(
     profiles: ProfileNodes | None = None,
     token_source: TokenSource | None = None,
     flags: FeatureFlags | None = None,
+    evidence_store: EvidenceStore | None = None,
 ) -> Wiring:
     """The use cases on the store the settings name, reading the rulebook, the identity service
     and the profile service over HTTP unless ``rules``, ``members`` and ``profiles`` are
@@ -113,11 +118,17 @@ def wire(
         memory = MemoryStore()
         unit_of_work, ping, idempotency = memory, memory.ping, MemoryIdempotencyStore()
         erased = memory.erased
+        resolved_evidence: EvidenceStore = (
+            evidence_store if evidence_store is not None else MemoryEvidenceStore()
+        )
     else:
         postgres = PostgresUnitOfWorkFactory.from_url(settings.database_url)
         unit_of_work, ping = postgres, postgres.ping
         idempotency = SqlAlchemyIdempotencyStore(postgres.engine)
         erased = PostgresErasedTenants.pooled(settings.database_url)
+        resolved_evidence = (
+            evidence_store if evidence_store is not None else PostgresEvidenceStore(postgres.engine)
+        )
     if rules is None or members is None or profiles is None:
         auth = service_auth_from(settings, token_source=token_source)
         rules = rules or HttpRuleVersionReader(settings.rulebook_url, auth=auth)
@@ -144,7 +155,8 @@ def wire(
         add_comment=AddComment(unit_of_work),
         report_error=ReportError(unit_of_work, flags),
         list_error_reports=ListErrorReports(unit_of_work),
-        export_tenant_data=ExportTenantData(unit_of_work),
+        export_tenant_data=ExportTenantData(unit_of_work, evidence_store=resolved_evidence),
+        evidence_store=resolved_evidence,
         erased_tenants=erased,
     )
 
@@ -175,7 +187,7 @@ def build_app(
     app = create_app(
         service_name=SERVICE_NAME,
         version=__version__,
-        routers=[router, public_router, business_router],
+        routers=[evidence_router, router, public_router, business_router],
         settings=settings,
         readiness_checks=[("store", wiring.store_ready)],
         problem_status=PROBLEM_STATUS,
@@ -183,6 +195,7 @@ def build_app(
         erased_tenants=wiring.erased_tenants,
     )
     app.state.wiring = wiring
+    app.state.evidence_store = wiring.evidence_store
     return app
 
 

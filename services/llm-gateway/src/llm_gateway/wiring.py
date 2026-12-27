@@ -12,9 +12,10 @@ from llm_gateway.application.embed import Embed
 from llm_gateway.application.usage import Usage
 from llm_gateway.domain.embeddings import EmbeddingProvider
 from llm_gateway.domain.ledger import CostLedger
-from llm_gateway.domain.prompts import PromptRegistry
+from llm_gateway.domain.overrides import OverrideStore
+from llm_gateway.domain.prompts import MutablePromptRegistry
 from llm_gateway.domain.residency import ResidencyPolicy
-from llm_gateway.domain.routing import RoutingTable
+from llm_gateway.domain.routing import LiveRoutingTable
 from llm_gateway.settings import GatewaySettings
 
 
@@ -25,8 +26,9 @@ class GatewayWiring:
     providers: Mapping[str, LLMProvider]
     embedders: Mapping[str, EmbeddingProvider]
     ledger: CostLedger
-    registry: PromptRegistry
-    routing: RoutingTable
+    overrides: OverrideStore
+    registry: MutablePromptRegistry
+    routing: LiveRoutingTable
     complete: Complete
     embed: Embed
     usage: Usage

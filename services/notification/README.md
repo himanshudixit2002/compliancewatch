@@ -382,3 +382,8 @@ The image runs the API by default; `python -m notification.worker` runs the work
 image. The worker needs `CW_NOTIFICATION_STORE=postgres` and Kafka. Package `notification`, dev
 port 8006, Postgres schema `notification`. Details:
 [docs/onboarding/local-dev.md](../../docs/onboarding/local-dev.md).
+
+## Outbound webhooks and digests
+
+- `POST`/`GET`/`DELETE /v1/notification/webhooks`, `GET /v1/notification/webhooks/{webhook_id}/deliveries`, and `POST /v1/notification/webhooks/{webhook_id}/test` (SSRF-guarded HTTPS, no redirects, tenant admins only). Set `CW_NOTIFICATION_WEBHOOK_SECRET_KEY` (Fernet key) to encrypt signing secrets at rest and attach `X-ComplianceWatch-Signature` HMAC-SHA256 headers on automated worker deliveries and test pings. Metadata is included in DPDP exports (`webhooks`, never hashes or ciphertexts).
+- `PUT /v1/notification/recipients/{recipient_id}/digest` updates recipient digest mode (`daily` or `off`; CA roles require `daily`).

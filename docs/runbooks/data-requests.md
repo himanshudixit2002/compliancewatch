@@ -220,3 +220,14 @@ inherit the role's reads, but it may `SET ROLE` to it and read every tenant's re
 does. That is acceptable: the owner owns identity's tables and could switch their row-level
 security off anyway. If the gauges report nothing and the logs say the function does not exist,
 run the role step again.
+
+## Extension tables included in export & erasure
+
+- `identity`: `api_key` (metadata only, never hashes) and `admin_impersonation` rows are exported
+  in `identity_section` and deleted by tenant erasure.
+- `notification`: `webhook` metadata (never hashes/ciphertexts) and `webhook_delivery` records
+  are exported and both `webhook` and `webhook_delivery` are deleted by tenant erasure.
+- `obligation`: `obligation_evidence` metadata (with FK `ondelete=CASCADE` to `obligation.id`)
+  is exported and deleted by tenant erasure.
+- `eval`: `eval_triage_item` masks PII before storage; review retention of `created_by` during
+  counsel DPDP sign-off.

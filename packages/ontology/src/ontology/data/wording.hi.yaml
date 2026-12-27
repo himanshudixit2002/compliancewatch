@@ -1,0 +1,172 @@
+# ComplianceWatch ontology wording, Hindi (DRAFT — awaiting analyst review before launch).
+# Matches the structure and order of wording.en.yaml and attributes.yaml.
+version: "0.1.0"
+language: hi
+review_status: needs_review
+
+attributes:
+  - key: registration_type
+    question: इस व्यवसाय के पास किस प्रकार का जीएसटी (GST) पंजीकरण है?
+    help: जैसा जीएसटी पोर्टल पर दिखाया गया है। यदि व्यवसाय के पास जीएसटीआईएन (GSTIN) नहीं है, तो अपंजीकृत चुनें।
+    labels:
+      regular: नियमित (Regular)
+      composition: कंपोजीशन (Composition)
+      casual: आकस्मिक कर योग्य व्यक्ति (Casual)
+      non_resident: अनिवासी कर योग्य व्यक्ति (Non-resident)
+      isd: इनपुट सेवा वितरक (ISD)
+      tds: कर कटौतीकर्ता (TDS)
+      tcs: कर संग्राहक (TCS)
+      sez_unit: एसईजेड इकाई (SEZ Unit)
+      sez_developer: एसईजेड डेवलपर (SEZ Developer)
+      unregistered: अपंजीकृत (Unregistered)
+
+  - key: gstin_status
+    question: जीएसटी पोर्टल पर इस जीएसटीआईएन (GSTIN) की स्थिति क्या है?
+    labels:
+      active: सक्रिय
+      suspended: निलंबित
+      cancelled: रद्द
+      inactive: निष्क्रिय
+
+  - key: registered_since
+    question: यह जीएसटी पंजीकरण किस तारीख से प्रभावी हुआ?
+    help: पंजीकरण प्रमाणपत्र पर अंकित तिथि।
+
+  - key: state_codes
+    question: यह व्यवसाय किन राज्यों और केंद्र शासित प्रदेशों में जीएसटी पंजीकरण रखता है?
+    help: जीएसटीआईएन के पहले दो अंक उसका राज्य कोड होते हैं।
+    labels:
+      "01": जम्मू और कश्मीर
+      "02": हिमाचल प्रदेश
+      "03": पंजाब
+      "04": चंडीगढ़
+      "05": उत्तराखंड
+      "06": हरियाणा
+      "07": दिल्ली
+      "08": राजस्थान
+      "09": उत्तर प्रदेश
+      "10": बिहार
+      "11": सिक्किम
+      "12": अरुणाचल प्रदेश
+      "13": नागालैंड
+      "14": मणिपुर
+      "15": मिजोरम
+      "16": त्रिपुरा
+      "17": मेघालय
+      "18": असम
+      "19": पश्चिम बंगाल
+      "20": झारखंड
+      "21": ओडिशा
+      "22": छत्तीसगढ़
+      "23": मध्य प्रदेश
+      "24": गुजरात
+      "25": दमन और दीव (पुराना कोड)
+      "26": दादरा और नगर हवेली और दमन और दीव
+      "27": महाराष्ट्र
+      "28": आंध्र प्रदेश (पुराना कोड)
+      "29": कर्नाटक
+      "30": गोवा
+      "31": लक्षद्वीप
+      "32": केरल
+      "33": तमिलनाडु
+      "34": पुडुचेरी
+      "35": अंडमान और निकोबार द्वीप समूह
+      "36": तेलंगाना
+      "37": आंध्र प्रदेश
+      "38": लद्दाख
+
+  - key: constitution
+    question: इस व्यवसाय का कानूनी स्वरूप क्या है?
+    help: जीएसटी पंजीकरण प्रमाणपत्र पर दर्ज व्यवसाय का संविधान।
+    labels:
+      proprietorship: एकल स्वामित्व (Proprietorship)
+      partnership: साझेदारी (Partnership)
+      llp: सीमित देयता साझेदारी (LLP)
+      private_limited: प्राइवेट लिमिटेड कंपनी
+      public_limited: पब्लिक लिमिटेड कंपनी
+      huf: हिंदू अविभाजित परिवार (HUF)
+      trust: ट्रस्ट
+      society: सोसायटी
+      government: सरकारी संस्था
+      other: अन्य
+
+  - key: business_category
+    question: इस व्यवसाय की मुख्य गतिविधि क्या है?
+    help: वह गतिविधि चुनें जिससे अधिकांश टर्नओवर प्राप्त होता है।
+    labels:
+      manufacturing: विनिर्माण (Manufacturing)
+      wholesale_trade: थोक व्यापार (Wholesale)
+      retail_trade: खुदरा व्यापार (Retail)
+      services: सेवाएं (Services)
+      restaurant: रेस्तरां (Restaurant)
+      works_contract: कार्य अनुबंध (Works Contract)
+      other: अन्य
+
+  - key: supply_type
+    question: क्या यह व्यवसाय वस्तुओं, सेवाओं, या दोनों की आपूर्ति करता है?
+    labels:
+      goods: वस्तुएं
+      services: सेवाएं
+      both: वस्तुएं और सेवाएं दोनों
+
+  - key: turnover_band
+    question: पिछले वित्तीय वर्ष में इस व्यवसाय का कुल टर्नओवर कितना था?
+    help: सीजीएसटी अधिनियम की धारा 2(6) के अनुसार अखिल भारतीय पैन (PAN) आधार पर टर्नओवर। निचली सीमा अपवर्जित और ऊपरी सीमा सम्मिलित होती है (उदाहरण के लिए ठीक 20 लाख रुपये `10_lakh_to_20_lakh` में आता है)।
+    labels: &turnover_band_labels
+      upto_10_lakh: 10 लाख तक
+      10_lakh_to_20_lakh: 10 लाख से 20 लाख
+      20_lakh_to_40_lakh: 20 लाख से 40 लाख
+      40_lakh_to_75_lakh: 40 लाख से 75 लाख
+      75_lakh_to_1_5_crore: 75 लाख से 1.5 करोड़
+      1_5_crore_to_2_crore: 1.5 करोड़ से 2 करोड़
+      2_crore_to_5_crore: 2 करोड़ से 5 करोड़
+      5_crore_to_10_crore: 5 करोड़ से 10 करोड़
+      10_crore_to_20_crore: 10 करोड़ से 20 करोड़
+      20_crore_to_50_crore: 20 करोड़ से 50 करोड़
+      50_crore_to_100_crore: 50 करोड़ से 100 करोड़
+      100_crore_to_500_crore: 100 करोड़ से 500 करोड़
+      above_500_crore: 500 करोड़ से अधिक
+
+  - key: peak_turnover_band
+    question: 2017-18 से अब तक किसी भी वित्तीय वर्ष में इस व्यवसाय का अधिकतम कुल टर्नओवर कितना रहा है?
+    help: पिछले वर्ष के टर्नओवर के समान श्रेणियां।
+    labels: *turnover_band_labels
+
+  - key: return_filing_frequency
+    question: यह व्यवसाय कितनी बार GSTR-1 और GSTR-3B दाखिल करता है?
+    help: त्रैमासिक का अर्थ है कि व्यवसाय ने QRMP योजना चुनी है।
+    labels:
+      monthly: मासिक
+      quarterly: त्रैमासिक (QRMP योजना)
+
+  - key: filing_scheme
+    question: यह पंजीकरण किस रिटर्न फाइलिंग योजना के अंतर्गत आता है?
+    labels:
+      regular_monthly: नियमित, मासिक फाइलिंग
+      regular_qrmp: नियमित, QRMP के अंतर्गत त्रैमासिक फाइलिंग
+      composition: कंपोजीशन
+
+  - key: makes_inter_state_supplies
+    question: क्या यह व्यवसाय किसी अन्य राज्य या केंद्र शासित प्रदेश के ग्राहकों को वस्तुओं या सेवाओं की आपूर्ति करता है?
+
+  - key: makes_zero_rated_supplies
+    question: क्या यह व्यवसाय वस्तुओं या सेवाओं का निर्यात करता है, या एसईजेड (SEZ) इकाइयों या डेवलपर्स को आपूर्ति करता है?
+
+  - key: ecommerce_role
+    question: क्या यह व्यवसाय ई-कॉमर्स ऑपरेटर के माध्यम से बिक्री करता है, स्वयं ऑपरेटर चलाता है, या दोनों?
+    labels:
+      none: दोनों में से कोई नहीं
+      seller: ई-कॉमर्स ऑपरेटर के माध्यम से बिक्री करता है
+      operator: ई-कॉमर्स ऑपरेटर चलाता है
+      both: दोनों
+
+  - key: pays_reverse_charge
+    question: क्या यह व्यवसाय ऐसी आपूर्तियां प्राप्त करता है जिन पर उसे रिवर्स चार्ज (RCM) के अंतर्गत जीएसटी देना होता है?
+    help: उदाहरण के लिए माल परिवहन एजेंसी, कानूनी, सुरक्षा या आयातित सेवाएं।
+
+  - key: generates_eway_bills
+    question: क्या यह व्यवसाय ऐसे माल की आवाजाही करता है जिसके लिए ई-वे बिल (E-Way Bill) आवश्यक है?
+    help: सामान्यतः 50,000 रुपये से अधिक मूल्य की खेपें; कुछ राज्यों में राज्य के भीतर (अंतः-राज्यीय) आवाजाही के लिए सीमा अधिक है।
+
+  - key: employee_count
+    question: अंशकालिक और अनुबंध कर्मचारियों सहित पेरोल पर कितने लोग कार्यरत हैं?

@@ -321,6 +321,8 @@ def test_the_export_holds_every_section_and_a_failed_source_stays_pending(setup:
         "billing_subscriptions",
         "billing_events",
         "data_requests",
+        "api_keys",
+        "admin_impersonations",
     }
     assert sections["tenant"][0]["name"] == "Example Traders"
     assert [user["phone"] for user in sections["users"]] == [OWNER_PHONE]

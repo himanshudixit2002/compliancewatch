@@ -22,6 +22,7 @@ from uuid import UUID
 
 from domain_kernel.events import utc_now
 from domain_kernel.ids import EntityId, TenantId
+from obligation.domain.evidence import EvidenceStore
 from obligation.domain.repository import ExportAfter, UnitOfWorkFactory
 
 SERVICE_NAME: Final = "obligation"
@@ -32,7 +33,8 @@ OBLIGATIONS: Final = "obligations"
 CHANGES: Final = "changes"
 COMMENTS: Final = "comments"
 ERROR_REPORTS: Final = "error_reports"
-SECTIONS: Final = (OBLIGATIONS, CHANGES, COMMENTS, ERROR_REPORTS)
+EVIDENCE: Final = "evidence"
+SECTIONS: Final = (OBLIGATIONS, CHANGES, COMMENTS, ERROR_REPORTS, EVIDENCE)
 LEFT_OFF: Final = frozenset({"tenant_id"})
 """Fields no row carries: the tenant is the export's."""
 
@@ -57,12 +59,14 @@ class ExportTenantData:
         clock: Callable[[], datetime] = utc_now,
         *,
         page_size: int = EXPORT_PAGE_SIZE,
+        evidence_store: EvidenceStore | None = None,
     ) -> None:
         if page_size < 1:
             raise ValueError("page_size must be at least 1")
         self._unit_of_work = unit_of_work
         self._clock = clock
         self._page_size = page_size
+        self._evidence_store = evidence_store
 
     def run(self, tenant_id: TenantId) -> TenantDataExport:
         generated_at = self._clock()
@@ -87,6 +91,11 @@ class ExportTenantData:
                 lambda report: ExportAfter(report.submitted_at, report.id.value),
                 self._page_size,
             )
+        evidence_rows = (
+            []
+            if self._evidence_store is None
+            else [export_row(rec) for rec in self._evidence_store.list_for_tenant(tenant_id)]
+        )
         return TenantDataExport(
             service=SERVICE_NAME,
             tenant_id=tenant_id,
@@ -96,6 +105,7 @@ class ExportTenantData:
                 CHANGES: [export_row(change) for change in changes],
                 COMMENTS: [export_row(comment) for comment in comments],
                 ERROR_REPORTS: [export_row(report) for report in reports],
+                EVIDENCE: evidence_rows,
             },
         )
 

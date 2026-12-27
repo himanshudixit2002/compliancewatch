@@ -106,3 +106,10 @@ and why. `--json` prints JSON. It writes nothing.
 
 `--legacy` keeps the command this one replaced, which fetches into a local raw store (`var/raw`)
 outside the pipeline's store and records nothing: for recording fixtures only.
+
+## HTTP backfill requests (`pipeline_backfill`)
+
+- `POST /v1/pipeline/backfills` writes `pipeline.backfill.queue` to `audit.event`.
+- While `CW_PIPELINE_CRAWL_ENABLED=false`, rows stay `queued` for manual operator execution via
+  `make backfill`. When `CW_PIPELINE_CRAWL_ENABLED=true`, `POST` dispatches via `StartBackfill`
+  and transitions status to `dispatched` (or `failed` with HTTP `409` on start error).

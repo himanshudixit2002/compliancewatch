@@ -38,7 +38,7 @@ reason = "answers a tenant's question: reads the tenant's profile and obligation
 
 [whatsapp-bot]
 scopes = ["notification:preferences", "notification:receipts", "identity:channel-consents", "tenant:act"]
-reason = "records keyword consents at identity, reads and changes channel preferences and reports delivery receipts to notification"
+reason = "records keyword consents at identity, reads and changes channel preferences and reports delivery receipts to notification, and forwards tenant Q&A"
 
 [worker]
 scopes = ["rulebook:write", "llm:call", "tenant:act", "notification:send", "entitlements:read", "erasure:verify"]

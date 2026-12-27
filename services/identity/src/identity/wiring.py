@@ -32,8 +32,10 @@ from identity.application.tenancy import (
 from identity.domain.channel_consent import ChannelUnitOfWorkFactory
 from identity.domain.data_requests import DataRequestDirectory
 from identity.domain.directory import TenantDirectory
+from identity.domain.enterprise import EnterpriseStore
 from identity.domain.provider import DevIdentityProvider, IdentityProvider
 from identity.domain.repository import UnitOfWorkFactory
+from identity.domain.sessions import TokenMinter
 from identity.settings import IdentitySettings
 from py_common.auth import KeySet
 from py_common.idempotency import IdempotencyStore
@@ -53,6 +55,7 @@ class Wiring:
     start_subscription: StartSubscription | None
     receive_billing_webhook: ReceiveBillingWebhook | None
     keys: KeySet
+    minter: TokenMinter
     provider: IdentityProvider
     dev_provider: DevIdentityProvider | None
     """The fake provider, for the dev sign-in route: set only with it in local and test."""
@@ -75,6 +78,7 @@ class Wiring:
     list_data_requests: ListDataRequests
     read_data_request: ReadDataRequest
     export_tenant_data: ExportTenantData
+    enterprise_store: EnterpriseStore
     data_request_directory: DataRequestDirectory
     tenant_directory: TenantDirectory
     list_tenants: ListTenants

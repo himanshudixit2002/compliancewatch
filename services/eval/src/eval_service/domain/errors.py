@@ -18,3 +18,22 @@ class EvalHarnessError(DomainError, RuntimeError):
 
     type_slug = "eval-harness-failed"
     title = "Eval harness failed"
+
+
+class TriageItemNotFoundError(DomainError, LookupError):
+    type_slug = "eval-triage-not-found"
+    title = "Triage item not found"
+
+    def __init__(self, item_id: str) -> None:
+        super().__init__(f"triage item {item_id} does not exist")
+        self.item_id = item_id
+
+
+class TriageAlreadyDecidedError(DomainError, ValueError):
+    type_slug = "eval-triage-already-decided"
+    title = "Triage item already decided"
+
+    def __init__(self, item_id: str, status: str) -> None:
+        super().__init__(f"triage item {item_id} is already {status}")
+        self.item_id = item_id
+        self.status = status

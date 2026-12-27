@@ -11,10 +11,12 @@ people.
 """
 
 import hashlib
+import random
 from typing import Annotated, Final
 from uuid import UUID
 
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, ConfigDict, Field
 
 from domain_kernel.events import utc_now
 from py_common.pagination import Page, Pagination, page_of
@@ -40,7 +42,7 @@ from rulebook.api.review_task_schemas import (
     TaskCursor,
     TaskDecisionOut,
 )
-from rulebook.domain.review_tasks import ReviewTaskKind, ReviewTaskStatus
+from rulebook.domain.review_tasks import QueuedTask, ReviewTaskKind, ReviewTaskStatus
 
 router = APIRouter(tags=["review"])
 
@@ -236,3 +238,60 @@ def decide_review_task(
 )
 def review_stats(wired: Wired) -> ReviewStatsOut:
     return ReviewStatsOut.from_stats(wired.read_review_stats.run(), utc_now())
+
+
+class ReviewSampleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sample_size: int = Field(default=5, ge=1, le=50)
+    regulator: str | None = Field(default=None, min_length=1, max_length=40)
+    seed: int | None = Field(default=None, description="Optional seed for deterministic sampling")
+
+
+class ReviewSampleOut(BaseModel):
+    requested: int
+    total_eligible: int
+    truncated: bool = False
+    sampled: list[QueuedTaskOut]
+
+
+@router.post(
+    "/review/samples",
+    summary="Select a QA audit sample from decided review tasks",
+    dependencies=[AnalystAccess],
+    responses=problem_responses(401, 403, 422),
+)
+def sample_review_tasks(body: ReviewSampleIn, wired: Wired) -> ReviewSampleOut:
+    regulator = None if body.regulator is None else body.regulator.strip().lower()
+    eligible: list[QueuedTask] = []
+    after = None
+    truncated = False
+    max_pool = 2000
+    while len(eligible) <= max_pool:
+        remaining = max_pool + 1 - len(eligible)
+        batch = list(
+            wired.list_review_tasks.run(
+                status=ReviewTaskStatus.DECIDED,
+                regulator=regulator,
+                after=after,
+                limit=min(200, remaining),
+            )
+        )
+        if not batch:
+            break
+        eligible.extend(batch)
+        if len(batch) < min(200, remaining):
+            break
+        after = TaskCursor.of(batch[-1]).key()
+    if len(eligible) > max_pool:
+        truncated = True
+        eligible = eligible[:max_pool]
+    rng = random.Random(body.seed) if body.seed is not None else random.SystemRandom()
+    count = min(body.sample_size, len(eligible))
+    picked = rng.sample(eligible, count) if count > 0 else []
+    return ReviewSampleOut(
+        requested=body.sample_size,
+        total_eligible=len(eligible),
+        truncated=truncated,
+        sampled=[QueuedTaskOut.from_queued(item) for item in picked],
+    )

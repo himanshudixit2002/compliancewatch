@@ -38,7 +38,7 @@ journey).
 """
 
 from dataclasses import replace
-from typing import Final
+from typing import Any, Final
 from uuid import UUID
 
 from sqlalchemy import Connection, text
@@ -60,6 +60,8 @@ from py_common.idempotency import MemoryIdempotencyStore
 
 TABLES: Final = (
     "work_index",
+    "webhook_delivery",
+    "webhook",
     "notification",
     "recipient_address",
     "recipient_business",
@@ -162,13 +164,29 @@ class MemoryNotificationEraser:
     """The eraser on a memory store, under its lock, by the same rule."""
 
     def __init__(
-        self, store: MemoryStore, *, idempotency: MemoryIdempotencyStore | None = None
+        self,
+        store: MemoryStore,
+        *,
+        idempotency: MemoryIdempotencyStore | None = None,
+        webhooks: Any | None = None,
     ) -> None:
         self._store = store
         self._idempotency = idempotency
+        self._webhooks = webhooks
 
     def erase(self, tenant_id: TenantId) -> Erased:
         store = self._store
+        hooks_deleted = 0
+        deliveries_deleted = 0
+        if self._webhooks is not None and hasattr(self._webhooks, "_hooks"):
+            with self._webhooks._lock:
+                keys = [k for k, h in self._webhooks._hooks.items() if h.tenant_id == tenant_id]
+                for k in keys:
+                    del self._webhooks._hooks[k]
+                hooks_deleted = len(keys)
+                kept_del = [d for d in self._webhooks._deliveries if d.tenant_id != tenant_id]
+                deliveries_deleted = len(self._webhooks._deliveries) - len(kept_del)
+                self._webhooks._deliveries[:] = kept_del
         with store.lock:
             state = store.state
             mine = {key for key in state.directory if key[2] == tenant_id}
@@ -216,6 +234,8 @@ class MemoryNotificationEraser:
                 "channel_preference": changed,
                 "idempotency_key": _forget(self._idempotency, tenant_id),
                 "outbox_event": 0,
+                "webhook": hooks_deleted,
+                "webhook_delivery": deliveries_deleted,
             },
             retained_for(kept),
         )

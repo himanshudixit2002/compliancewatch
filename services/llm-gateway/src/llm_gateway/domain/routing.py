@@ -8,7 +8,8 @@ An embedding route has no fallback: vectors from two models do not compare.
 """
 
 import re
-from collections.abc import Mapping, Sequence
+import threading
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Literal, Self
@@ -211,3 +212,48 @@ class RoutingTable:
 
     def __getitem__(self, feature: Feature) -> Route:
         return self.mapping[feature]
+
+
+class LiveRoutingTable:
+    """Thread-safe holder around RoutingTable exposing a live Mapping for GatewayConfig."""
+
+    def __init__(self, initial: RoutingTable) -> None:
+        self._lock = threading.Lock()
+        self._baseline = initial
+        self._table = initial
+        self.mapping: Mapping[Feature, Route] = LiveRouteView(self)
+
+    def routes(self) -> Sequence[Route]:
+        with self._lock:
+            return self._table.routes()
+
+    def set_override(self, feature: Feature, primary: str, fallback: str | None) -> Route:
+        spec = primary if fallback is None else f"{primary},{fallback}"
+        with self._lock:
+            self._table = self._table.with_overrides({feature.value: spec})
+            return self._table[feature]
+
+    def reset_override(self, feature: Feature) -> Route:
+        with self._lock:
+            routes = dict(self._table.mapping)
+            routes[feature] = self._baseline[feature]
+            self._table = RoutingTable(routes)
+            return self._table[feature]
+
+    def __getitem__(self, feature: Feature) -> Route:
+        with self._lock:
+            return self._table[feature]
+
+
+class LiveRouteView(Mapping[Feature, Route]):
+    def __init__(self, owner: LiveRoutingTable) -> None:
+        self._owner = owner
+
+    def __getitem__(self, key: Feature) -> Route:
+        return self._owner[key]
+
+    def __iter__(self) -> Iterator[Feature]:
+        return iter(Feature)
+
+    def __len__(self) -> int:
+        return len(Feature)

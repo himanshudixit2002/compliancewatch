@@ -319,6 +319,8 @@ def _identity(settings: IdentitySettings) -> Iterator[str]:
                 f"CW_BILLING_PROVIDER=razorpay needs {', '.join(missing)}: billing is off "
                 "without them"
             )
+    if settings.sso_configured and not settings.sso_jwks_url.strip().startswith("https://"):
+        yield "CW_SSO_JWKS_URL must use https:// outside local and test"
 
 
 def _notification(settings: NotificationSettings) -> Iterator[str]:

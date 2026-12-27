@@ -17,6 +17,7 @@ from domain_kernel.identifiers import Gstin, Pan
 from domain_kernel.ids import BusinessId
 from profile_service.api.business_schemas import (
     BusinessCreatedOut,
+    BusinessesSummaryOut,
     BusinessIn,
     BusinessOut,
     BusinessPatchIn,
@@ -121,6 +122,41 @@ def list_businesses(
     return Page[BusinessSummaryOut](
         items=[BusinessSummaryOut.from_business(business) for business in items],
         next_cursor=next_cursor,
+    )
+
+
+@router.get(
+    "/summary",
+    summary="Summary counts and compact list of the tenant's businesses",
+    responses=problem_responses(401, 403),
+    openapi_extra=PUBLIC_ROUTE,
+)
+def businesses_summary(tenant: Tenant, wired: Wired) -> BusinessesSummaryOut:
+    items: list[BusinessSummaryOut] = []
+    total_registrations = 0
+    after: BusinessId | None = None
+    truncated = False
+    max_items = 5000
+    while len(items) <= max_items:
+        remaining = max_items + 1 - len(items)
+        batch = wired.list_businesses.run(tenant, after=after, limit=min(500, remaining), query="")
+        if not batch:
+            break
+        for business in batch:
+            items.append(BusinessSummaryOut.from_business(business))
+            if len(items) <= max_items:
+                total_registrations += len(business.registrations)
+        if len(batch) < min(500, remaining):
+            break
+        after = batch[-1].id
+    if len(items) > max_items:
+        truncated = True
+        items = items[:max_items]
+    return BusinessesSummaryOut(
+        total_businesses=len(items),
+        total_registrations=total_registrations,
+        truncated=truncated,
+        items=items,
     )
 
 

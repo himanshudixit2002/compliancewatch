@@ -363,3 +363,8 @@ docker build -f services/obligation/Dockerfile -t compliancewatch-obligation .
 ```
 
 `CW_OBLIGATION_STORE=memory|postgres` picks the store (memory for tests and demos; the readiness check pings whichever is wired). Package `obligation`, dev port 8005, Postgres schema `obligation`. Details: [docs/onboarding/local-dev.md](../../docs/onboarding/local-dev.md).
+
+## Evidence and bulk updates
+
+- `POST /v1/obligation/obligations/bulk-status` applies a status transition across up to 100 deduplicated tenant obligations.
+- `POST`/`GET`/`DELETE /v1/obligation/obligations/{obligation_id}/evidence` stores validated evidence metadata (`ALLOWED_CONTENT_TYPES`, basename sanitization, SHA-256), writes `obligation.evidence.add`/`.delete` audit entries, and is included in DPDP exports (`evidence`).

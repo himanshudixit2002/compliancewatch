@@ -36,10 +36,11 @@ from notification.domain.repository import (
     UnitOfWork,
     UnitOfWorkFactory,
 )
+from notification.domain.webhooks import WebhookStore
 
 SERVICE_NAME: Final = "notification"
 EXPORT_PAGE_SIZE: Final = 500
-SECTIONS: Final = ("recipients", "preferences", "notifications")
+SECTIONS: Final = ("recipients", "preferences", "notifications", "webhooks", "webhook_deliveries")
 
 type Row = dict[str, Any]
 
@@ -61,19 +62,48 @@ class ExportTenantData:
         *,
         clock: Callable[[], datetime] = utc_now,
         page_size: int = EXPORT_PAGE_SIZE,
+        webhooks: WebhookStore | None = None,
     ) -> None:
         if page_size < 1:
             raise ValueError(f"page_size must be at least 1, got {page_size}")
         self._unit_of_work = unit_of_work
         self._clock = clock
         self._page_size = page_size
+        self._webhooks = webhooks
 
     def run(self, tenant_id: TenantId) -> TenantDataExport:
         with self._unit_of_work(tenant_id) as unit:
+            hooks = [] if self._webhooks is None else list(self._webhooks.list(tenant_id))
+            deliveries = (
+                []
+                if self._webhooks is None
+                else [d for h in hooks for d in self._webhooks.deliveries(tenant_id, h.id)]
+            )
             sections = {
                 "recipients": [_recipient(r) for r in self._recipients(unit)],
                 "preferences": [_preference(p) for p in self._preferences(unit)],
                 "notifications": [_notification(n) for n in self._notifications(unit)],
+                "webhooks": [
+                    {
+                        "id": str(h.id),
+                        "url": h.url,
+                        "events": list(h.events),
+                        "secret_prefix": h.secret_prefix,
+                        "created_at": h.created_at.isoformat(),
+                    }
+                    for h in hooks
+                ],
+                "webhook_deliveries": [
+                    {
+                        "id": str(d.id),
+                        "webhook_id": str(d.webhook_id),
+                        "event_type": d.event_type,
+                        "status_code": d.status_code,
+                        "succeeded": d.succeeded,
+                        "attempted_at": d.attempted_at.isoformat(),
+                    }
+                    for d in deliveries
+                ],
             }
         return TenantDataExport(
             service=SERVICE_NAME,

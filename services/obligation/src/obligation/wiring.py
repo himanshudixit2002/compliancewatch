@@ -16,6 +16,7 @@ from obligation.application.tracking import (
     ChangeStatus,
     ReadObligation,
 )
+from obligation.domain.evidence import EvidenceStore
 from obligation.domain.repository import UnitOfWorkFactory
 from obligation.settings import ObligationSettings
 from py_common.idempotency import IdempotencyStore
@@ -40,5 +41,6 @@ class Wiring:
     report_error: ReportError
     list_error_reports: ListErrorReports
     export_tenant_data: ExportTenantData
+    evidence_store: EvidenceStore
     erased_tenants: ErasedTenants
     """The tenants the obligation service has erased: its routes answer them 410."""

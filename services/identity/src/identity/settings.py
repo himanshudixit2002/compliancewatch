@@ -132,6 +132,10 @@ class IdentitySettings(Settings):
     identity_erasure_services: str = ",".join(ERASURE_SERVICES)
     identity_erasure_second_pass_seconds: int = Field(default=900, ge=60, le=7 * 24 * 3600)
     identity_erasure_pepper: SecretStr | None = None
+    sso_provider_name: str = ""
+    sso_issuer: str = ""
+    sso_audience: str = ""
+    sso_jwks_url: str = ""
 
     @field_validator("razorpay_plan_ids", mode="before")
     @classmethod
@@ -215,6 +219,26 @@ class IdentitySettings(Settings):
         if pepper and len(pepper.encode("utf-8")) < MIN_PEPPER_BYTES:
             raise ValueError(f"CW_IDENTITY_ERASURE_PEPPER needs at least {MIN_PEPPER_BYTES} bytes")
         return self
+
+    @model_validator(mode="after")
+    def _check_sso_config(self) -> Self:
+        parts = (self.sso_issuer.strip(), self.sso_audience.strip(), self.sso_jwks_url.strip())
+        if any(parts) and not all(parts):
+            raise ValueError(
+                "Enterprise SSO needs CW_SSO_ISSUER, CW_SSO_AUDIENCE, and CW_SSO_JWKS_URL together"
+            )
+        if parts[2] and not self.is_dev and not secure_source(parts[2]):
+            raise ValueError(
+                "CW_SSO_JWKS_URL must use https (or loopback) outside local/test, "
+                f"not CW_ENV={self.env}"
+            )
+        return self
+
+    @property
+    def sso_configured(self) -> bool:
+        return bool(
+            self.sso_issuer.strip() and self.sso_audience.strip() and self.sso_jwks_url.strip()
+        )
 
     @property
     def erasure_pepper(self) -> bytes:

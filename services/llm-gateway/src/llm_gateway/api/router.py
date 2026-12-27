@@ -8,11 +8,11 @@ from datetime import UTC, date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Path, Query, Response, status
 
 from domain_kernel.access import PrincipalKind
 from domain_kernel.ids import TenantId
-from llm_gateway.api.deps import Correlation, Gateway, ModelCaller, Operator, Tenant
+from llm_gateway.api.deps import Admin, Correlation, Gateway, ModelCaller, Operator, Tenant
 from llm_gateway.api.schemas import (
     MONTH_PATTERN,
     CompletionIn,
@@ -20,14 +20,21 @@ from llm_gateway.api.schemas import (
     EmbeddingIn,
     EmbeddingOut,
     ModelRouteOut,
+    ModelRouteUpdateIn,
     PromptOut,
+    PromptUpdateIn,
     ResidencyOut,
     UsageOut,
 )
 from llm_gateway.domain.features import Feature
+from llm_gateway.domain.overrides import ModelRouteOverride, PromptOverride
+from llm_gateway.domain.prompts import PROMPT_NAME, PROMPT_VERSION, PromptSpec
+from py_common.audit import audit_actor
+from py_common.logging import get_logger
 from py_common.problems import problem_responses
 
 router = APIRouter(prefix="/v1/llm-gateway", tags=["llm-gateway"])
+log = get_logger(__name__)
 
 
 @router.get("/ping", summary="Router liveness")
@@ -121,6 +128,122 @@ def models(caller: Operator, gateway: Gateway) -> list[ModelRouteOut]:
 @router.get("/prompts", summary="Registered prompts", responses=problem_responses(401, 403))
 def prompts(caller: Operator, gateway: Gateway) -> list[PromptOut]:
     return [PromptOut.from_spec(spec) for spec in gateway.registry.list()]
+
+
+@router.put(
+    "/prompts/{name}",
+    summary="Register or override a prompt version (persisted, admin only)",
+    responses=problem_responses(401, 403, 422),
+)
+def update_prompt(
+    name: Annotated[str, Path(pattern=f"^{PROMPT_NAME.pattern}$")],
+    body: PromptUpdateIn,
+    caller: Admin,
+    gateway: Gateway,
+) -> PromptOut:
+    spec = PromptSpec(
+        name=name,
+        version=body.version,
+        owner=body.owner,
+        eval_cases=body.eval_cases,
+        sha256=body.sha256,
+        description=body.description,
+    )
+    actor = str(audit_actor("llm-gateway", caller).id)
+    now = datetime.now(UTC)
+    gateway.overrides.save_prompt_override(
+        PromptOverride(spec=spec, updated_by=actor, updated_at=now)
+    )
+    saved = gateway.registry.put(spec)
+    log.info("prompt_override_saved", name=name, version=body.version, actor=actor)
+    return PromptOut.from_spec(saved)
+
+
+@router.delete(
+    "/prompts/{name}/{version}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Remove a persisted prompt override and restore the file entry (admin only)",
+    responses=problem_responses(401, 403, 404, 422),
+)
+def delete_prompt_override(
+    name: Annotated[str, Path(pattern=f"^{PROMPT_NAME.pattern}$")],
+    version: Annotated[str, Path(pattern=f"^{PROMPT_VERSION.pattern}$")],
+    caller: Admin,
+    gateway: Gateway,
+) -> Response:
+    removed_store = gateway.overrides.delete_prompt_override(name, version)
+    removed_mem = gateway.registry.remove(name, version)
+    if not removed_store and not removed_mem:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Prompt override not found"
+        )
+    actor = str(audit_actor("llm-gateway", caller).id)
+    log.info("prompt_override_reset", name=name, version=version, actor=actor)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put(
+    "/models/{feature}",
+    summary="Override the model route for a feature (persisted, admin only)",
+    responses=problem_responses(401, 403, 422),
+)
+def update_model_route(
+    feature: Feature,
+    body: ModelRouteUpdateIn,
+    caller: Admin,
+    gateway: Gateway,
+) -> ModelRouteOut:
+    if not gateway.residency.real_models_allowed:
+        for model in (body.primary, body.fallback):
+            if model is not None and not model.startswith("fake/"):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=(
+                        f"Residency policy {gateway.residency.value} refuses "
+                        f"non-local model '{model}'."
+                    ),
+                )
+    actor = str(audit_actor("llm-gateway", caller).id)
+    now = datetime.now(UTC)
+    route = gateway.routing.set_override(feature, body.primary, body.fallback)
+    gateway.overrides.save_model_override(
+        ModelRouteOverride(
+            feature=feature,
+            primary=body.primary,
+            fallback=body.fallback,
+            updated_by=actor,
+            updated_at=now,
+        )
+    )
+    log.info(
+        "model_route_override_saved",
+        feature=feature.value,
+        primary=body.primary,
+        fallback=body.fallback,
+        actor=actor,
+    )
+    return ModelRouteOut.from_route(route, residency=ResidencyOut.from_policy(gateway.residency))
+
+
+@router.delete(
+    "/models/{feature}",
+    summary="Remove a persisted model route override and restore the default route (admin only)",
+    responses=problem_responses(401, 403, 404, 422),
+)
+def reset_model_route(
+    feature: Feature,
+    caller: Admin,
+    gateway: Gateway,
+) -> ModelRouteOut:
+    if not gateway.overrides.delete_model_override(feature):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Model route override not found"
+        )
+    route = gateway.routing.reset_override(feature)
+    actor = str(audit_actor("llm-gateway", caller).id)
+    log.info("model_route_override_reset", feature=feature.value, actor=actor)
+    return ModelRouteOut.from_route(route, residency=ResidencyOut.from_policy(gateway.residency))
 
 
 def _first_day_of(month: str | None) -> date:

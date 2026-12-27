@@ -7,6 +7,13 @@ documentation is a patch; a break (see `BREAKING.md`) is a major bump and a new 
 next to this one. The change that bumps the version adds its section here, and the build fails
 while the version in `public.meta.json` has no section.
 
+## 0.5.0
+
+Tenant business summary, from the profile service:
+
+- `GET /v1/businesses/summary` returns aggregate counts (`total_businesses`,
+  `total_registrations`, `truncated`) and a compact summary list for the tenant's businesses.
+
 ## 0.4.0
 
 A business's obligations, from the obligation service:

@@ -91,6 +91,14 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "GET /v1/identity/admin/tenants": ADMIN,
         "GET /v1/identity/admin/tenants/{tenant_id}": ADMIN,
         "GET /v1/identity/admin/tenants/{tenant_id}/users": ADMIN,
+        "POST /v1/identity/api-keys": PUBLIC,
+        "GET /v1/identity/api-keys": PUBLIC,
+        "DELETE /v1/identity/api-keys/{key_id}": PUBLIC,
+        "POST /v1/identity/api-keys/verify": INTERNAL,
+        "POST /v1/identity/admin/impersonations": ADMIN,
+        "GET /v1/identity/admin/impersonations": ADMIN,
+        "DELETE /v1/identity/admin/impersonations/{impersonation_id}": ADMIN,
+        "POST /v1/identity/sso/exchange": PUBLIC,
     },
     "profile": {
         # One service's part of a tenant's export, which identity assembles (data:export).
@@ -110,6 +118,7 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "POST /v1/profile/financial-year-confirmations": PUBLIC,
         "POST /v1/businesses": PUBLIC,
         "GET /v1/businesses": PUBLIC,
+        "GET /v1/businesses/summary": PUBLIC,
         "GET /v1/businesses/{business_id}": PUBLIC,
         "PATCH /v1/businesses/{business_id}": PUBLIC,
         "GET /v1/businesses/{business_id}/onboarding": PUBLIC,
@@ -161,6 +170,7 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "PATCH /v1/rulebook/review/tasks/{task_id}/draft": ADMIN,
         "POST /v1/rulebook/review/tasks/{task_id}/decide": ADMIN,
         "GET /v1/rulebook/review/stats": ADMIN,
+        "POST /v1/rulebook/review/samples": ADMIN,
         # The error reports tenants' members made, masked, for the regulatory team to decide.
         "GET /v1/rulebook/error-reports": ADMIN,
         "POST /v1/rulebook/error-reports/{report_id}/decision": ADMIN,
@@ -225,6 +235,10 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         # and the tenant reads its reports with the regulatory team's decisions.
         "POST /v1/obligation/obligations/{obligation_id}/error-reports": PUBLIC,
         "GET /v1/obligation/error-reports": PUBLIC,
+        "POST /v1/obligation/obligations/bulk-status": PUBLIC,
+        "POST /v1/obligation/obligations/{obligation_id}/evidence": PUBLIC,
+        "GET /v1/obligation/obligations/{obligation_id}/evidence": PUBLIC,
+        "DELETE /v1/obligation/obligations/{obligation_id}/evidence/{evidence_id}": PUBLIC,
     },
     "notification": {
         # One service's part of a tenant's export, which identity assembles (data:export).
@@ -235,6 +249,12 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "PUT /v1/notification/recipients/{recipient_id}": PUBLIC,
         "GET /v1/notification/recipients/{recipient_id}": PUBLIC,
         "DELETE /v1/notification/recipients/{recipient_id}": PUBLIC,
+        "PUT /v1/notification/recipients/{recipient_id}/digest": PUBLIC,
+        "POST /v1/notification/webhooks": PUBLIC,
+        "GET /v1/notification/webhooks": PUBLIC,
+        "DELETE /v1/notification/webhooks/{webhook_id}": PUBLIC,
+        "GET /v1/notification/webhooks/{webhook_id}/deliveries": PUBLIC,
+        "POST /v1/notification/webhooks/{webhook_id}/test": PUBLIC,
         "GET /v1/notification/notifications": PUBLIC,
         "GET /v1/notification/notifications/{notification_id}": PUBLIC,
         # SES reports bounces and complaints here, with the feedback token.
@@ -257,7 +277,11 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "GET /v1/llm-gateway/ping": INTERNAL,
         "GET /v1/llm-gateway/usage": ADMIN,
         "GET /v1/llm-gateway/models": ADMIN,
+        "PUT /v1/llm-gateway/models/{feature}": ADMIN,
+        "DELETE /v1/llm-gateway/models/{feature}": ADMIN,
         "GET /v1/llm-gateway/prompts": ADMIN,
+        "PUT /v1/llm-gateway/prompts/{name}": ADMIN,
+        "DELETE /v1/llm-gateway/prompts/{name}/{version}": ADMIN,
         "POST /v1/llm-gateway/completions": INTERNAL,
         "POST /v1/llm-gateway/embeddings": INTERNAL,
     },
@@ -268,6 +292,21 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "GET /v1/eval/runs/{run_id}": ADMIN,
         # A run spends compute and, under the nightly profile, model budget.
         "POST /v1/eval/runs": INTERNAL,
+        "GET /v1/eval/deliveries": ADMIN,
+        "POST /v1/eval/deliveries": INTERNAL,
+        "GET /v1/eval/budget-alarms": ADMIN,
+        "POST /v1/eval/budget-alarms": INTERNAL,
+        "GET /v1/eval/costs": ADMIN,
+        "POST /v1/eval/costs": INTERNAL,
+        "POST /v1/eval/triage": PUBLIC,
+        "GET /v1/eval/triage": ADMIN,
+        "POST /v1/eval/triage/{item_id}/decision": ADMIN,
+        "GET /v1/eval/qa-coverage": ADMIN,
+        "GET /v1/eval/quality": PUBLIC,
+        "POST /v1/eval/comparisons": ADMIN,
+        "GET /v1/eval/comparisons": ADMIN,
+        "POST /v1/eval/golden-sets/{set_id}/approve": ADMIN,
+        "GET /v1/eval/golden-sets/approvals": ADMIN,
     },
     "pipeline": {
         "GET /v1/pipeline/ping": INTERNAL,
@@ -297,6 +336,9 @@ EXPOSURE: Final[Mapping[str, Mapping[str, Exposure]]] = {
         "POST /v1/pipeline/documents/{document_id}/retry": ADMIN,
         "GET /v1/pipeline/outbox/dead": ADMIN,
         "POST /v1/pipeline/outbox/{event_id}/requeue": ADMIN,
+        "POST /v1/pipeline/backfills": ADMIN,
+        "GET /v1/pipeline/backfills": ADMIN,
+        "GET /v1/pipeline/backfills/{backfill_id}": ADMIN,
     },
 }
 

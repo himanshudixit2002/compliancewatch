@@ -20,7 +20,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
-from domain_kernel.access import REGULATORY_ROLES, Principal, Scope
+from domain_kernel.access import REGULATORY_ROLES, Principal, Role, Scope
 from domain_kernel.ids import TenantId
 from llm_gateway.wiring import GatewayWiring
 from py_common.auth.fastapi import require_roles, tenant_scope
@@ -45,4 +45,5 @@ Tenant = Annotated[TenantId | None, Depends(tenant_scope(False, description=TENA
 Correlation = Annotated[str, Depends(correlation_id)]
 Gateway = Annotated[GatewayWiring, Depends(gateway)]
 ModelCaller = Annotated[Principal, Depends(require_roles(scopes={Scope.LLM_CALL}))]
+Admin = Annotated[Principal, Depends(require_roles(Role.ADMIN))]
 Operator = Annotated[Principal, Depends(require_roles(REGULATORY_ROLES, scopes={Scope.LLM_CALL}))]

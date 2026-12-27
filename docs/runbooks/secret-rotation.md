@@ -162,3 +162,16 @@ value; after changing `WHATSAPP_VERIFY_TOKEN`, verify the webhook again in the a
 (`openssl rand -base64 32`) on the web project and redeploy it. Cookies made with the old value
 can no longer be read, so everyone signed in to the web app signs in again; rotate outside
 working hours.
+
+### Enterprise API keys, SSO, and webhook secret key
+
+- **Tenant API keys (`api_key`)**: hashed with SHA-256; compromise of one key is mitigated by
+  revoking it in `/settings/api-keys` (`DELETE /v1/identity/api-keys/{key_id}`, audited as
+  `api_key.revoked`).
+- **Impersonation (`admin_impersonation`)**: time-boxed (5–60 min) and revocable early in
+  `/admin/tenants/{tenantId}/impersonate` (`DELETE /v1/identity/admin/impersonations/{id}`).
+- **Outbound webhook key (`CW_NOTIFICATION_WEBHOOK_SECRET_KEY`)**: Fernet key encrypting signing
+  secrets at rest. Rotate by issuing a new Fernet key, redeploying notification API/worker, and
+  re-registering affected webhooks (delivery logs live in `webhook_delivery`).
+- **Enterprise SSO (`CW_SSO_ISSUER`, `CW_SSO_AUDIENCE`, `CW_SSO_JWKS_URL`)**: rotate keys at the
+  external IdP JWKS endpoint; `OidcSsoVerifier` refreshes keys automatically on unknown `kid`.

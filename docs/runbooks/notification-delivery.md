@@ -202,3 +202,11 @@ body that is not an SNS message signed with SHA-256 (`SignatureVersion` 2) by a 
 SignatureVersion 2 (SHA-256) is accepted` means the topic still signs with version 1: do step 3,
 then subscribe again if the confirmation was refused. A 503 with `SNS signing certificate` in
 its detail means the certificate could not be fetched; SNS retries.
+
+## Outbound partner webhooks (`webhook`, `webhook_delivery`)
+
+- Tenant admins manage HTTPS endpoints in `/settings/webhooks`. Deliveries run post-commit off
+  the consumer event loop with DNS-pinned TLS verification (no redirects), HMAC-SHA256 signing
+  when `CW_NOTIFICATION_WEBHOOK_SECRET_KEY` is set, and up to 3 bounded exponential-backoff
+  attempts on transient network/5xx errors.
+- Failed delivery attempts are recorded in `webhook_delivery` and surfaced in `/settings/webhooks`.

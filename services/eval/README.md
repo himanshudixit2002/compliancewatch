@@ -59,3 +59,7 @@ docker build -f services/eval/Dockerfile -t compliancewatch-eval .
 ```
 
 Package `eval_service`, dev port 8009, Postgres schema `eval`. Details: [docs/onboarding/local-dev.md](../../docs/onboarding/local-dev.md).
+
+## Quality, triage, costs, and comparisons
+
+- Adds `GET`/`POST /v1/eval/deliveries`, `GET`/`POST /v1/eval/budget-alarms`, `GET`/`POST /v1/eval/costs`, `GET`/`POST /v1/eval/triage`, `POST /v1/eval/triage/{item_id}/decision`, `GET /v1/eval/qa-coverage`, `GET /v1/eval/quality`, `GET`/`POST /v1/eval/comparisons`, `POST /v1/eval/golden-sets/{set_id}/approve`, and `GET /v1/eval/golden-sets/approvals`.

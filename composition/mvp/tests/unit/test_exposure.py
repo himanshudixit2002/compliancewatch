@@ -86,8 +86,8 @@ def test_the_source_manager_is_the_regulatory_teams() -> None:
     pipeline = EXPOSURE["pipeline"]
     assert pipeline["GET /v1/pipeline/ping"] is INTERNAL
     managed = {key: exposure for key, exposure in pipeline.items() if "ping" not in key}
-    assert len(managed) == 16, (
-        "the sources, their documents, uploads, the task queue and the operations"
+    assert len(managed) == 19, (
+        "the sources, their documents, uploads, the task queue, operations and backfills"
     )
     assert set(managed.values()) == {ADMIN}
     assert pipeline["POST /v1/pipeline/sources/{key}/uploads"] is ADMIN

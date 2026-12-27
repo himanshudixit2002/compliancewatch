@@ -11,7 +11,7 @@ from domain_kernel.errors import InvariantViolationError
 from llm_gateway.domain.budgets import BudgetLimits
 from llm_gateway.domain.features import Feature
 from llm_gateway.domain.pricing import PRICE_TABLE, ModelPrice, require_positive_decimal
-from llm_gateway.domain.routing import DEFAULT_ROUTES, Route, RoutingTable
+from llm_gateway.domain.routing import DEFAULT_ROUTES, LiveRouteView, Route, RoutingTable
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +25,9 @@ class GatewayConfig:
     price_table: Mapping[str, ModelPrice] = PRICE_TABLE
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "routes", RoutingTable(self.routes).mapping)
+        # Preserve a LiveRouteView so runtime admin route overrides take effect in Complete/Embed.
+        if not isinstance(self.routes, LiveRouteView):
+            object.__setattr__(self, "routes", RoutingTable(self.routes).mapping)
         require_instance(self.budgets, BudgetLimits, "budgets")
         require_positive_decimal(self.usd_inr, "usd_inr")
         require_bool(self.allow_unregistered_prompts, "allow_unregistered_prompts")

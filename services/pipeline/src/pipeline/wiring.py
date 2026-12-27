@@ -4,6 +4,7 @@ the api package never imports infrastructure (import-linter keeps api and infras
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from pipeline.application.backfill import StartBackfill
 from pipeline.application.crawl import StartCrawl
 from pipeline.application.operations import (
     ListDeadEvents,
@@ -40,6 +41,7 @@ class Wiring:
     add_source: AddSource
     edit_source: EditSource
     start_crawl: StartCrawl
+    start_backfill: StartBackfill
     list_documents: ListSourceDocuments
     read_document: ReadDocument
     read_raw: ReadRawDocument

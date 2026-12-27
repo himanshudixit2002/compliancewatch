@@ -1,0 +1,26 @@
+{
+  "consumer": "whatsapp-bot",
+  "provider": "qa",
+  "interactions": [
+    {
+      "description": "asks a tenant-scoped compliance question over POST /v1/qa/ask",
+      "request": {
+        "method": "POST",
+        "path": "/v1/qa/ask",
+        "headers": {
+          "content-type": "application/json",
+          "x-tenant-id": "00000000-0000-4000-8000-0000000000a1"
+        },
+        "body": {
+          "question": "When is GSTR-3B due?"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "answer": "Due on the 20th."
+        }
+      }
+    }
+  ]
+}

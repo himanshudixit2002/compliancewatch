@@ -8,17 +8,21 @@ still needs its opt-in on the preferences route. A business's recipients are lis
 ``cursor`` of a page's ``next_cursor`` reads the next.
 """
 
+from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
+from pydantic import BaseModel, ConfigDict
 
 from domain_kernel.ids import BusinessId, UserId
 from notification.api.deps import Tenant, Wired
 from notification.api.schemas import RecipientIn, RecipientKeyset, RecipientOut
 from notification.application.recipients import RecipientRegistration
+from notification.domain.errors import RecipientNotFoundError
 from notification.domain.ids import RecipientId
-from notification.domain.recipients import BusinessLink, Recipient
+from notification.domain.recipients import CA_ROLES, BusinessLink, DigestMode, Recipient
 from py_common.pagination import Page, Pagination, page_of
 from py_common.problems import problem_responses
 
@@ -99,3 +103,32 @@ def get_recipient(recipient_id: UUID, tenant: Tenant, wired: Wired) -> Recipient
 def delete_recipient(recipient_id: UUID, tenant: Tenant, wired: Wired) -> Response:
     wired.remove_recipient.run(tenant, RecipientId(recipient_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class DigestModeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    digest_mode: DigestMode
+
+
+@router.put(
+    "/recipients/{recipient_id}/digest",
+    summary="Update a recipient's digest cadence while preserving addresses and business links",
+    responses=problem_responses(401, 403, 404, 422),
+)
+def put_recipient_digest(
+    recipient_id: UUID, body: DigestModeIn, tenant: Tenant, wired: Wired
+) -> RecipientOut:
+    # Single UoW avoids lost updates against concurrent address/business edits.
+    with wired.unit_of_work(tenant) as uow:
+        current = uow.recipients.get(RecipientId(recipient_id))
+        if current is None:
+            raise RecipientNotFoundError(str(recipient_id))
+        if current.role in CA_ROLES and body.digest_mode is DigestMode.OFF:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="CA firm recipients always receive daily digests.",
+            )
+        updated = replace(current, digest_mode=body.digest_mode, updated_at=datetime.now(UTC))
+        uow.recipients.save(updated)
+    return RecipientOut.from_recipient(updated)

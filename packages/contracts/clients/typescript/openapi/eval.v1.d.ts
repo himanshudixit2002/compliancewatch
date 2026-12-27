@@ -35,6 +35,112 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/v1/eval/budget-alarms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recorded LLM budget alarms */
+    get: operations["list_budget_alarms_v1_eval_budget_alarms_get"];
+    put?: never;
+    /** Record an LLM budget alarm event */
+    post: operations["record_budget_alarm_v1_eval_budget_alarms_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/comparisons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List stored evaluation run comparisons, newest first */
+    get: operations["list_comparisons_v1_eval_comparisons_get"];
+    put?: never;
+    /** Compare two stored evaluation runs of the same suite */
+    post: operations["compare_runs_v1_eval_comparisons_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/costs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Aggregated LLM cost records across features and models */
+    get: operations["list_costs_v1_eval_costs_get"];
+    put?: never;
+    /** Record an aggregated LLM cost row */
+    post: operations["record_cost_v1_eval_costs_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/deliveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notification delivery quality snapshots */
+    get: operations["list_deliveries_v1_eval_deliveries_get"];
+    put?: never;
+    /** Record a notification delivery quality snapshot */
+    post: operations["record_delivery_v1_eval_deliveries_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/golden-sets/{set_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record reviewer approval of a golden evaluation set version */
+    post: operations["approve_golden_set_v1_eval_golden_sets__set_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/golden-sets/approvals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List golden set approvals, newest first */
+    get: operations["list_golden_approvals_v1_eval_golden_sets_approvals_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/eval/ping": {
     parameters: {
       query?: never;
@@ -44,6 +150,40 @@ export type paths = {
     };
     /** Ping */
     get: operations["ping_v1_eval_ping_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/qa-coverage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Q&A evaluation coverage and triage counts */
+    get: operations["get_qa_coverage_v1_eval_qa_coverage_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/quality": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Aggregate quality summary from the latest evaluation runs */
+    get: operations["get_quality_v1_eval_quality_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -91,10 +231,230 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/v1/eval/triage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Q&A triage queue items */
+    get: operations["list_triage_v1_eval_triage_get"];
+    put?: never;
+    /** Submit masked Q&A answer feedback to the triage queue */
+    post: operations["submit_triage_v1_eval_triage_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/eval/triage/{item_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decide an open Q&A triage item */
+    post: operations["decide_triage_v1_eval_triage__item_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 };
 export type webhooks = Record<string, never>;
 export type components = {
   schemas: {
+    /** BudgetAlarmIn */
+    BudgetAlarmIn: {
+      /** Budget Usd */
+      budget_usd: number;
+      /** Month */
+      month: string;
+      /** Scope */
+      scope: string;
+      /** Scope Key */
+      scope_key: string;
+      /** Spent Usd */
+      spent_usd: number;
+    };
+    /** BudgetAlarmOut */
+    BudgetAlarmOut: {
+      /** Budget Usd */
+      budget_usd: number;
+      /** Id */
+      id: string;
+      /** Month */
+      month: string;
+      /**
+       * Raised At
+       * Format: date-time
+       */
+      raised_at: string;
+      /** Ratio */
+      ratio: number;
+      /** Scope */
+      scope: string;
+      /** Scope Key */
+      scope_key: string;
+      /** Spent Usd */
+      spent_usd: number;
+    };
+    /** ComparisonIn */
+    ComparisonIn: {
+      /**
+       * Baseline Run Id
+       * Format: uuid
+       */
+      baseline_run_id: string;
+      /**
+       * Candidate Run Id
+       * Format: uuid
+       */
+      candidate_run_id: string;
+    };
+    /** ComparisonOut */
+    ComparisonOut: {
+      /**
+       * Baseline Run Id
+       * Format: uuid
+       */
+      baseline_run_id: string;
+      /**
+       * Candidate Run Id
+       * Format: uuid
+       */
+      candidate_run_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By */
+      created_by: string | null;
+      /** Gates */
+      gates: components["schemas"]["GateComparisonOut"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      suite: components["schemas"]["Suite"];
+    };
+    /** CostRecordIn */
+    CostRecordIn: {
+      /** Calls */
+      calls: number;
+      /** Feature */
+      feature: string;
+      /** Input Tokens */
+      input_tokens: number;
+      /** Model */
+      model: string;
+      /** Month */
+      month: string;
+      /** Output Tokens */
+      output_tokens: number;
+      /** Total Usd */
+      total_usd: number;
+    };
+    /** CostRecordOut */
+    CostRecordOut: {
+      /** Calls */
+      calls: number;
+      /** Feature */
+      feature: string;
+      /** Id */
+      id: string;
+      /** Input Tokens */
+      input_tokens: number;
+      /** Model */
+      model: string;
+      /** Month */
+      month: string;
+      /** Output Tokens */
+      output_tokens: number;
+      /**
+       * Recorded At
+       * Format: date-time
+       */
+      recorded_at: string;
+      /** Total Usd */
+      total_usd: number;
+    };
+    /** CostsSummaryOut */
+    CostsSummaryOut: {
+      /** Items */
+      items: components["schemas"]["CostRecordOut"][];
+      /** Total Calls */
+      total_calls: number;
+      /** Total Usd */
+      total_usd: number;
+    };
+    /** DeliverySnapshotIn */
+    DeliverySnapshotIn: {
+      /** Channel */
+      channel: string;
+      /** Delivered */
+      delivered: number;
+      /** Failed */
+      failed: number;
+      /** Period Label */
+      period_label: string;
+      /** Sent */
+      sent: number;
+    };
+    /** DeliverySnapshotOut */
+    DeliverySnapshotOut: {
+      /** Bounce Rate */
+      bounce_rate: number;
+      /** Channel */
+      channel: string;
+      /** Delivered */
+      delivered: number;
+      /** Failed */
+      failed: number;
+      /** Id */
+      id: string;
+      /** Period Label */
+      period_label: string;
+      /**
+       * Recorded At
+       * Format: date-time
+       */
+      recorded_at: string;
+      /** Sent */
+      sent: number;
+    };
+    /**
+     * FeedbackRating
+     * @enum {string}
+     */
+    FeedbackRating: "thumbs_down" | "inaccurate" | "missing_citation";
+    /** GateComparisonOut */
+    GateComparisonOut: {
+      /** Baseline Passed */
+      baseline_passed: boolean | null;
+      /** Baseline Value */
+      baseline_value: number | null;
+      /** Candidate Passed */
+      candidate_passed: boolean | null;
+      /** Candidate Value */
+      candidate_value: number | null;
+      /** Delta */
+      delta: number | null;
+      /** Metric */
+      metric: string;
+      /** Name */
+      name: string;
+      /** Status */
+      status: string;
+    };
     /**
      * GateOut
      * @description One gate. ``previous_value`` is the same gate's value in the previous run of the suite
@@ -115,6 +475,34 @@ export type components = {
       threshold: number;
       /** Value */
       value: number | null;
+    };
+    /** GoldenSetApprovalIn */
+    GoldenSetApprovalIn: {
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+      /** Version */
+      version: string;
+    };
+    /** GoldenSetApprovalOut */
+    GoldenSetApprovalOut: {
+      /**
+       * Approved At
+       * Format: date-time
+       */
+      approved_at: string;
+      /** Approved By */
+      approved_by: string | null;
+      /** Id */
+      id: string;
+      /** Note */
+      note: string;
+      /** Set Id */
+      set_id: string;
+      /** Version */
+      version: string;
     };
     /** HealthResponse */
     HealthResponse: {
@@ -164,6 +552,32 @@ export type components = {
      * @enum {string}
      */
     Profile: "ci" | "nightly";
+    /** QaCoverageOut */
+    QaCoverageOut: {
+      /** Accepted Triage */
+      accepted_triage: number;
+      /** Coverage Ratio */
+      coverage_ratio: number;
+      /** Dismissed Triage */
+      dismissed_triage: number;
+      /** Gates Passed */
+      gates_passed: number;
+      /** Gates Total */
+      gates_total: number;
+      /** Latest Passed */
+      latest_passed: boolean | null;
+      /** Latest Run Id */
+      latest_run_id: string | null;
+      /** Open Triage */
+      open_triage: number;
+      /** Promoted Triage */
+      promoted_triage: number;
+    };
+    /** QualityOut */
+    QualityOut: {
+      /** Suites */
+      suites: components["schemas"]["SuiteQualityOut"][];
+    };
     /** ReadyResponse */
     ReadyResponse: {
       /** Checks */
@@ -257,6 +671,87 @@ export type components = {
      * @enum {string}
      */
     Suite: "extraction" | "relations" | "qa";
+    /** SuiteQualityOut */
+    SuiteQualityOut: {
+      /** Completed At */
+      completed_at: string | null;
+      /** Gates Passed */
+      gates_passed: number;
+      /** Gates Total */
+      gates_total: number;
+      /** Passed */
+      passed: boolean | null;
+      profile: components["schemas"]["Profile"] | null;
+      /** Run Id */
+      run_id: string | null;
+      suite: components["schemas"]["Suite"];
+    };
+    /**
+     * TriageDecision
+     * @enum {string}
+     */
+    TriageDecision: "accepted" | "dismissed" | "promoted";
+    /** TriageDecisionIn */
+    TriageDecisionIn: {
+      decision: components["schemas"]["TriageDecision"];
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+    };
+    /** TriageIn */
+    TriageIn: {
+      /**
+       * Answer Excerpt
+       * @default
+       */
+      answer_excerpt?: string;
+      /** @default thumbs_down */
+      feedback?: components["schemas"]["FeedbackRating"];
+      /** Question */
+      question: string;
+      /**
+       * Reason
+       * @default
+       */
+      reason?: string;
+    };
+    /** TriageItemOut */
+    TriageItemOut: {
+      /** Answer Excerpt Masked */
+      answer_excerpt_masked: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By */
+      created_by: string | null;
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By */
+      decided_by: string | null;
+      decision: components["schemas"]["TriageDecision"] | null;
+      /** Decision Note */
+      decision_note: string;
+      feedback: components["schemas"]["FeedbackRating"];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question Masked */
+      question_masked: string;
+      /** Reason */
+      reason: string;
+      status: components["schemas"]["TriageStatus"];
+    };
+    /**
+     * TriageStatus
+     * @enum {string}
+     */
+    TriageStatus: "open" | "accepted" | "dismissed" | "promoted";
     /**
      * ValidationIssue
      * @description One failed check on the request. The submitted value is not echoed back.
@@ -327,6 +822,567 @@ export interface operations {
       };
     };
   };
+  list_budget_alarms_v1_eval_budget_alarms_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        month?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BudgetAlarmOut"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  record_budget_alarm_v1_eval_budget_alarms_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BudgetAlarmIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BudgetAlarmOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_comparisons_v1_eval_comparisons_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComparisonOut"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  compare_runs_v1_eval_comparisons_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ComparisonIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComparisonOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_costs_v1_eval_costs_get: {
+    parameters: {
+      query?: {
+        feature?: string | null;
+        limit?: number;
+        month?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CostsSummaryOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  record_cost_v1_eval_costs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CostRecordIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CostRecordOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_deliveries_v1_eval_deliveries_get: {
+    parameters: {
+      query?: {
+        channel?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliverySnapshotOut"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  record_delivery_v1_eval_deliveries_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeliverySnapshotIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliverySnapshotOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  approve_golden_set_v1_eval_golden_sets__set_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GoldenSetApprovalIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GoldenSetApprovalOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_golden_approvals_v1_eval_golden_sets_approvals_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        set_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GoldenSetApprovalOut"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   ping_v1_eval_ping_get: {
     parameters: {
       query?: never;
@@ -345,6 +1401,93 @@ export interface operations {
           "application/json": {
             [key: string]: string;
           };
+        };
+      };
+    };
+  };
+  get_qa_coverage_v1_eval_qa_coverage_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QaCoverageOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  get_quality_v1_eval_quality_get: {
+    parameters: {
+      query?: {
+        profile?: components["schemas"]["Profile"] | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QualityOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
         };
       };
     };
@@ -513,6 +1656,197 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_triage_v1_eval_triage_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        status?: components["schemas"]["TriageStatus"] | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TriageItemOut"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  submit_triage_v1_eval_triage_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TriageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TriageItemOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  decide_triage_v1_eval_triage__item_id__decision_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Triage item id */
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TriageDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TriageItemOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

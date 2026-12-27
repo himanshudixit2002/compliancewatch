@@ -32,13 +32,16 @@ from llm_gateway.domain.errors import (
     UnknownFeatureError,
     UnknownPromptError,
 )
+from llm_gateway.domain.overrides import OverrideStore
+from llm_gateway.domain.prompts import MutablePromptRegistry
 from llm_gateway.domain.residency import ResidencyPolicy
-from llm_gateway.domain.routing import RoutingTable
+from llm_gateway.domain.routing import LiveRoutingTable, RoutingTable
 from llm_gateway.domain.tracing import Tracer
 from llm_gateway.infrastructure.cache.memory import MemoryCache
 from llm_gateway.infrastructure.events.log import LogPublisher
 from llm_gateway.infrastructure.ledger.memory import MemoryLedger
 from llm_gateway.infrastructure.ledger.sqlalchemy import SqlAlchemyLedger
+from llm_gateway.infrastructure.overrides import MemoryOverrideStore, PostgresOverrideStore
 from llm_gateway.infrastructure.prompts.toml import TomlPromptRegistry
 from llm_gateway.infrastructure.providers.fake import FakeProvider
 from llm_gateway.infrastructure.providers.residency import guarded
@@ -81,8 +84,8 @@ def wire(
     call before it is made. ``guarded`` does it last, once every provider is in place, so the
     completion provider is refused too.
     """
-    routing = RoutingTable.default().with_overrides(settings.llm_routes)
-    registry = TomlPromptRegistry.load(settings.llm_prompt_registry_path)
+    routing = LiveRoutingTable(RoutingTable.default().with_overrides(settings.llm_routes))
+    registry = MutablePromptRegistry(TomlPromptRegistry.load(settings.llm_prompt_registry_path))
     config = GatewayConfig(
         routes=routing.mapping,
         budgets=BudgetLimits(
@@ -127,6 +130,12 @@ def wire(
         if settings.llm_ledger == "memory"
         else SqlAlchemyLedger.from_url(settings.database_url)
     )
+    overrides: OverrideStore = (
+        MemoryOverrideStore()
+        if isinstance(ledger, MemoryLedger)
+        else PostgresOverrideStore(ledger.engine)
+    )
+    _hydrate_overrides(overrides, routing, registry, residency)
 
     tracers: list[Tracer] = [LogTracer()]
     langfuse = _langfuse_keys(settings)
@@ -186,6 +195,7 @@ def wire(
         providers=completions,
         embedders=embeddings,
         ledger=ledger,
+        overrides=overrides,
         registry=registry,
         routing=routing,
         complete=complete,
@@ -242,6 +252,33 @@ def build_app(
         providers=len(wiring.providers),
     )
     return app
+
+
+def _hydrate_overrides(
+    overrides: OverrideStore,
+    routing: LiveRoutingTable,
+    registry: MutablePromptRegistry,
+    residency: ResidencyPolicy,
+) -> None:
+    """Apply persisted overrides at startup, skipping routes refused by residency policy."""
+    for model_override in overrides.list_model_overrides():
+        blocked = not residency.real_models_allowed and any(
+            m is not None and not m.startswith("fake/")
+            for m in (model_override.primary, model_override.fallback)
+        )
+        if blocked:
+            log.warning(
+                "model_override_skipped_residency",
+                feature=model_override.feature.value,
+                primary=model_override.primary,
+                residency=residency.value,
+            )
+            continue
+        routing.set_override(
+            model_override.feature, model_override.primary, model_override.fallback
+        )
+    for prompt_override in overrides.list_prompt_overrides():
+        registry.put(prompt_override.spec)
 
 
 def _langfuse_keys(settings: GatewaySettings) -> tuple[str, str, str] | None:

@@ -353,6 +353,8 @@ class ExportTenantData:
         concurrency: int = DEFAULT_CONCURRENCY,
         deadline_seconds: float = DEFAULT_DEADLINE_SECONDS,
         page_size: int = EXPORT_PAGE_SIZE,
+        api_key_reader: Callable[[TenantId], Sequence[object]] | None = None,
+        impersonation_reader: Callable[[TenantId], Sequence[object]] | None = None,
     ) -> None:
         if concurrency < 1 or deadline_seconds <= 0 or page_size < 1:
             raise ValueError("an export asks at least one service at a time, with a deadline")
@@ -362,6 +364,8 @@ class ExportTenantData:
         self._concurrency = concurrency
         self._deadline_seconds = deadline_seconds
         self._page_size = page_size
+        self._api_key_reader = api_key_reader
+        self._impersonation_reader = impersonation_reader
 
     @property
     def services(self) -> tuple[str, ...]:
@@ -376,9 +380,20 @@ class ExportTenantData:
                 raise DataRequestNotFoundError()
             if request.kind is not DataRequestKind.EXPORT:
                 raise ExportNotReadyError(request.kind.value)
+            api_keys = [] if self._api_key_reader is None else self._api_key_reader(tenant_id)
+            impersonations = (
+                [] if self._impersonation_reader is None else self._impersonation_reader(tenant_id)
+            )
             own = SourceSection(
                 IDENTITY_SERVICE,
-                identity_section(uow, tenant, self._clock(), page_size=self._page_size),
+                identity_section(
+                    uow,
+                    tenant,
+                    self._clock(),
+                    page_size=self._page_size,
+                    api_keys=api_keys,
+                    impersonations=impersonations,
+                ),
             )
         answers = [own, *self._ask(tenant_id)]
         answered = [section.service for section in answers if section.answered]
@@ -463,7 +478,13 @@ def _pages[T](
 
 
 def identity_section(
-    uow: UnitOfWork, tenant: Tenant, at: datetime, *, page_size: int = EXPORT_PAGE_SIZE
+    uow: UnitOfWork,
+    tenant: Tenant,
+    at: datetime,
+    *,
+    page_size: int = EXPORT_PAGE_SIZE,
+    api_keys: Sequence[object] = (),
+    impersonations: Sequence[object] = (),
 ) -> dict[str, Any]:
     """Identity's own data of the tenant, as JSON: users, consents, billing events and data
     requests a page at a time, oldest first; the billing customer (one) and subscriptions (one
@@ -508,7 +529,34 @@ def identity_section(
             ],
             "billing_events": [_billing_event(event) for event in events],
             "data_requests": [_data_request(request) for request in requests],
+            "api_keys": [_api_key_metadata(rec) for rec in api_keys],
+            "admin_impersonations": [_impersonation_metadata(rec) for rec in impersonations],
         },
+    }
+
+
+def _impersonation_metadata(record: Any) -> dict[str, Any]:
+    return {
+        "id": str(record.id),
+        "actor_id": record.actor_id,
+        "reason": record.reason,
+        "duration_minutes": record.duration_minutes,
+        "created_at": record.created_at.isoformat(),
+        "expires_at": record.expires_at.isoformat(),
+        "revoked_at": _when(record.revoked_at),
+    }
+
+
+def _api_key_metadata(record: Any) -> dict[str, Any]:
+    """Export API key metadata only — never hashes or raw secrets."""
+    return {
+        "id": str(record.id),
+        "label": record.label,
+        "prefix": record.prefix,
+        "scopes": list(record.scopes),
+        "created_by": record.created_by,
+        "created_at": record.created_at.isoformat(),
+        "revoked_at": _when(record.revoked_at),
     }
 
 

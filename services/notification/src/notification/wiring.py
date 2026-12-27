@@ -26,6 +26,7 @@ from notification.application.send import SendNow
 from notification.domain.channels import ChannelAdapter
 from notification.domain.preferences import QuietHours
 from notification.domain.repository import UnitOfWorkFactory, WorkIndex
+from notification.domain.webhooks import WebhookStore
 from notification.settings import NotificationSettings
 from py_common.idempotency import IdempotencyStore
 
@@ -55,6 +56,7 @@ class Wiring:
     list_notifications: ListNotifications
     resend: ResendNotification
     export: ExportTenantData
+    webhook_store: WebhookStore
     reconcile: ReconcileReceipts
     email_feedback: ReceiveEmailFeedback
     store_ready: Callable[[], Awaitable[bool]]

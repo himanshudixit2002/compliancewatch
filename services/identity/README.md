@@ -426,3 +426,9 @@ docker build -f services/identity/Dockerfile -t compliancewatch-identity .
 ```
 
 Package `identity`, dev port 8001, Postgres schema `identity`. Details: [docs/onboarding/local-dev.md](../../docs/onboarding/local-dev.md), whose "Signing in with tokens" section runs identity in token mode and signs in with curl.
+
+## Enterprise extensions
+
+- `POST`/`GET`/`DELETE /v1/identity/api-keys` (hashed tenant API keys; tenant admins only) and internal `POST /v1/identity/api-keys/verify`. Metadata is included in DPDP exports (`api_keys`, never hashes or raw secrets) and erased on tenant deletion.
+- `POST`/`GET`/`DELETE /v1/identity/admin/impersonations` (time-boxed, reason-audited support impersonation records).
+- `POST /v1/identity/sso/exchange` (RS256/ES256 OIDC JWKS verification when `CW_SSO_ISSUER`, `CW_SSO_AUDIENCE`, and `CW_SSO_JWKS_URL` are configured; answers 503 otherwise).

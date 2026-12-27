@@ -10,11 +10,12 @@ until an analyst has reviewed it, which ``review_status`` says.
 import hashlib
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Any, Final
+from typing import Annotated, Any, Final, Literal
 
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter, Header, Query, Response
 from pydantic import BaseModel, Field
 
+import ontology as ontology_package
 from domain_kernel.ontology import ALLOWED_OPERATORS, AttributeDefinition, Ontology, OntologyWording
 from domain_kernel.operators import Operator
 from profile_service.api.business_schemas import OptionOut, bound, options_of
@@ -114,12 +115,17 @@ def _matches(if_none_match: str | None, etag: str) -> bool:
 )
 def read_ontology(
     wired: Wired,
+    lang: Annotated[
+        Literal["en", "hi"],
+        Query(description="Wording language (Hindi is draft / needs_review)"),
+    ] = "en",
     if_none_match: Annotated[
         str | None,
         Header(max_length=1024, description="The ETag of a copy the client holds"),
     ] = None,
 ) -> Response:
-    content = OntologyOut.of(wired.ontology, wired.wording).model_dump_json().encode("utf-8")
+    wording = wired.wording if lang == "en" else ontology_package.load_wording(lang)
+    content = OntologyOut.of(wired.ontology, wording).model_dump_json().encode("utf-8")
     etag = f'"{hashlib.sha256(content).hexdigest()}"'
     headers = {"ETag": etag, "Cache-Control": CACHE_CONTROL}
     if _matches(if_none_match, etag):

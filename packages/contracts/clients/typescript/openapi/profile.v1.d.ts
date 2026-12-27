@@ -115,6 +115,23 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/v1/businesses/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Summary counts and compact list of the tenant's businesses */
+    get: operations["businesses_summary_v1_businesses_summary_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/ontology": {
     parameters: {
       query?: never;
@@ -516,6 +533,20 @@ export type components = {
       onboarding: components["schemas"]["OnboardingOut"];
       /** @description What the GSTIN filled in; null without one */
       prefill: components["schemas"]["PrefillOut"] | null;
+    };
+    /** BusinessesSummaryOut */
+    BusinessesSummaryOut: {
+      /** Items */
+      items: components["schemas"]["BusinessSummaryOut"][];
+      /** Total Businesses */
+      total_businesses: number;
+      /** Total Registrations */
+      total_registrations: number;
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated?: boolean;
     };
     /** BusinessIn */
     BusinessIn: {
@@ -1716,9 +1747,62 @@ export interface operations {
       };
     };
   };
-  read_ontology_v1_ontology_get: {
+  businesses_summary_v1_businesses_summary_get: {
     parameters: {
       query?: never;
+      header?: {
+        /** @description Tenant UUID. A user's access token names the tenant, so a user leaves the header out or repeats that tenant; a service token names one here with the tenant:act scope. */
+        "x-tenant-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessesSummaryOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  read_ontology_v1_ontology_get: {
+    parameters: {
+      query?: {
+        /** @description Wording language (Hindi is draft / needs_review) */
+        lang?: "en" | "hi";
+      };
       header?: {
         /** @description The ETag of a copy the client holds */
         "if-none-match"?: string | null;

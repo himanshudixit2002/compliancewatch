@@ -273,6 +273,23 @@ class ModelRouteOut(BaseModel):
         )
 
 
+class PromptUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: str = Field(pattern=f"^{PROMPT_VERSION.pattern}$")
+    owner: str = Field(min_length=1, max_length=128)
+    eval_cases: int = Field(ge=1)
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    description: str = Field(default="", max_length=1000)
+
+
+class ModelRouteUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    primary: str = Field(pattern=MODEL_ID_PATTERN, max_length=MAX_MODEL_ID)
+    fallback: str | None = Field(default=None, pattern=MODEL_ID_PATTERN, max_length=MAX_MODEL_ID)
+
+
 class PromptOut(BaseModel):
     name: str
     version: str

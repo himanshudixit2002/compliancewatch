@@ -18,11 +18,14 @@ from starlette.concurrency import run_in_threadpool
 from domain_kernel.errors import DomainError
 from domain_kernel.events import utc_now
 from pipeline import __version__
+from pipeline.api.backfills import router as backfills_router
 from pipeline.api.operations import router as operations_router
 from pipeline.api.router import router
 from pipeline.api.sources import router as sources_router
 from pipeline.api.tasks import router as tasks_router
 from pipeline.api.uploads import router as uploads_router
+from pipeline.application.backfill import StartBackfill
+from pipeline.application.backfills import MemoryBackfillStore
 from pipeline.application.crawl import StartCrawl
 from pipeline.application.operations import (
     ListDeadEvents,
@@ -72,6 +75,7 @@ from pipeline.domain.ports import AdapterTypes, CrawlStarter, IngestStarter, Raw
 from pipeline.domain.repository import UnitOfWorkFactory
 from pipeline.domain.sources import Source
 from pipeline.infrastructure.adapters import SOURCES, RegistryAdapterTypes
+from pipeline.infrastructure.backfill_store import PostgresBackfillStore
 from pipeline.infrastructure.memory import MemoryStore
 from pipeline.infrastructure.source_metrics import register_source_gauges
 from pipeline.infrastructure.task_metrics import OpenTasks, register_task_gauges
@@ -130,6 +134,7 @@ def build_wiring(
     ping: Callable[[], bool] = ping_of(store)
     types = adapter_types or RegistryAdapterTypes()
     raw = raw_store or raw_store_of(settings)
+    resolved_starter = starter or TemporalCrawls(settings)
     ingest = ingests or TemporalIngests(settings)
     knowledge = settings.pipeline_knowledge_enabled
 
@@ -147,7 +152,13 @@ def build_wiring(
         edit_source=EditSource(store, types),
         start_crawl=StartCrawl(
             store,
-            starter or TemporalCrawls(settings),
+            resolved_starter,
+            types=types,
+            enabled=settings.pipeline_crawl_enabled,
+        ),
+        start_backfill=StartBackfill(
+            store,
+            resolved_starter,
             types=types,
             enabled=settings.pipeline_crawl_enabled,
         ),
@@ -257,7 +268,14 @@ def build_app(
     app = create_app(
         service_name=SERVICE_NAME,
         version=__version__,
-        routers=[router, sources_router, uploads_router, tasks_router, operations_router],
+        routers=[
+            router,
+            sources_router,
+            uploads_router,
+            tasks_router,
+            operations_router,
+            backfills_router,
+        ],
         settings=settings,
         readiness_checks=[("store", wiring.store_ready)],
         lifespan=lifespan,
@@ -265,6 +283,16 @@ def build_app(
         authenticator=authenticator,
     )
     app.state.wiring = wiring
+    units_engine = getattr(wiring.units, "engine", None)
+    app.state.backfill_store = (
+        MemoryBackfillStore()
+        if in_memory
+        else (
+            PostgresBackfillStore(units_engine)
+            if units_engine is not None
+            else PostgresBackfillStore.from_url(settings.database_url)
+        )
+    )
     install_source_metrics(app, wiring)
     install_task_metrics(app, wiring)
     return app

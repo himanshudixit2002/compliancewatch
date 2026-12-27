@@ -46,7 +46,10 @@ def test_the_packaged_wording_fits_the_ontology(loaded: Ontology, wording: Ontol
     assert wording.check_against(loaded) == []
     assert wording.version == WORDING_VERSION
     assert wording.language == "en"
-    assert WORDING_LANGUAGES == ("en",)
+    assert WORDING_LANGUAGES == ("en", "hi")
+    hi = load_wording("hi")
+    assert hi.language == "hi"
+    assert hi.check_against(loaded) == []
 
 
 def test_the_wording_is_a_draft_until_an_analyst_reviews_it(wording: OntologyWording) -> None:
@@ -115,8 +118,8 @@ def test_label_falls_back_to_the_value(wording: OntologyWording) -> None:
 
 
 def test_a_language_that_is_not_shipped_is_refused() -> None:
-    with pytest.raises(OntologyCheckError, match="no wording for language 'hi'"):
-        load_wording("hi")
+    with pytest.raises(OntologyCheckError, match="no wording for language 'fr'"):
+        load_wording("fr")
     with pytest.raises(OntologyCheckError, match="no wording for language"):
         wording_path("../attributes")
 

@@ -19,7 +19,7 @@ data, the same for every tenant and holding no tenant reference.
 journey).
 """
 
-from typing import Final
+from typing import Any, Final
 
 from domain_kernel.audit import AuditEntry
 from domain_kernel.erasure import Erased, TenantDataErased, retained
@@ -39,6 +39,7 @@ from py_common.idempotency import MemoryIdempotencyStore
 TABLES: Final = (
     "obligation_change",
     "obligation_comment",
+    "obligation_evidence",
     "error_report",
     "obligation_reminder",
     "obligation",
@@ -73,13 +74,24 @@ class MemoryObligationEraser:
     idempotency keys of its own: it lists the tenants from the obligations."""
 
     def __init__(
-        self, store: MemoryStore, *, idempotency: MemoryIdempotencyStore | None = None
+        self,
+        store: MemoryStore,
+        *,
+        idempotency: MemoryIdempotencyStore | None = None,
+        evidence: Any | None = None,
     ) -> None:
         self._store = store
         self._idempotency = idempotency
+        self._evidence = evidence
 
     def erase(self, tenant_id: TenantId) -> Erased:
         store = self._store
+        evidence_deleted = 0
+        if self._evidence is not None and hasattr(self._evidence, "_records"):
+            with self._evidence._lock:
+                kept_ev = [r for r in self._evidence._records if r.tenant_id != tenant_id]
+                evidence_deleted = len(self._evidence._records) - len(kept_ev)
+                self._evidence._records[:] = kept_ev
         with store.lock:
             changes = [c for c in store.changes if c.tenant_id != tenant_id]
             comments = [c for c in store.comments if c.tenant_id != tenant_id]
@@ -110,6 +122,7 @@ class MemoryObligationEraser:
                 "obligation_tenant": int(bool(mine)),
                 "idempotency_key": _forget(self._idempotency, tenant_id),
                 "outbox_event": 0,
+                "obligation_evidence": evidence_deleted,
             },
             RETAINED,
         )

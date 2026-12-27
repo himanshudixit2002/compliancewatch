@@ -34,10 +34,12 @@ The outbox relay that publishes notification.sent and notification.failed runs o
 (``make relay SERVICE=notification``).
 """
 
+import asyncio
 from collections import Counter
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from datetime import time
+from typing import Any
 
 from sqlalchemy import Connection
 
@@ -47,15 +49,18 @@ from notification import __version__
 from notification.application.dispatch import DispatchDue
 from notification.application.enqueue import EnqueueNotifications
 from notification.application.retention import PurgeExpired
+from notification.application.webhooks import dispatch_event
 from notification.composition import wire
 from notification.domain.channels import ChannelAdapter
 from notification.domain.ports import RuleVersionReader
 from notification.domain.preferences import IST
 from notification.domain.repository import UnitOfWork
 from notification.domain.routing import TOPICS
+from notification.domain.webhooks import WebhookStore
 from notification.infrastructure.erasure import PostgresNotificationEraser
 from notification.infrastructure.events_in import notice_from
 from notification.infrastructure.repository import SqlAlchemyUnitOfWork
+from notification.infrastructure.webhook_store import PostgresWebhookStore
 from notification.settings import NotificationSettings
 from py_common.erasure import (
     Enabled,
@@ -70,6 +75,7 @@ from py_common.erasure import (
 from py_common.events import EventMessage
 from py_common.logging import get_logger
 from py_common.outbox import sync_handler
+from py_common.outbox.store import UnitOfWork as ProcessedUnit
 from py_common.outbox.sync import SyncHandler
 from py_common.runtime import (
     ConsumerComponent,
@@ -98,10 +104,15 @@ def obligation_handler(
     *,
     unit_on: UnitOnConnection = SqlAlchemyUnitOfWork.on_connection,
     erased_on: ErasedOn = erased_on_connection,
+    webhooks: WebhookStore | None = None,
+    webhook_secret_key: str | None = None,
+    pending_webhooks: list[tuple[EventMessage, TenantId, dict[str, Any]]] | None = None,
 ) -> SyncHandler:
     """The handler of the obligation events: queue each event's notifications on the
     consumer's connection, unless the event's tenant is erased here. ``unit_on`` opens the unit
-    there and ``erased_on`` reads the erased markers; tests pass the memory store's."""
+    there and ``erased_on`` reads the erased markers; tests pass the memory store's. When
+    ``pending_webhooks`` is provided, outbound webhook payloads are appended to be delivered
+    after the database transaction commits."""
 
     def handle(message: EventMessage, connection: Connection) -> None:
         notice = notice_from(message)
@@ -120,8 +131,39 @@ def obligation_handler(
             duplicates=queued.duplicates,
             unreachable=queued.unreachable,
         )
+        if webhooks is not None:
+            payload = {
+                "event_id": str(message.event_id),
+                "tenant_id": str(notice.tenant_id.value),
+                "business_id": str(notice.business_id.value),
+                "obligation_id": str(notice.occasion.obligation_id.value),
+                "occasion": notice.occasion.kind.value,
+            }
+            if pending_webhooks is not None:
+                pending_webhooks.append((message, notice.tenant_id, payload))
+            else:
+                _dispatch_safe(
+                    webhooks, notice.tenant_id, message.topic, payload, webhook_secret_key
+                )
 
     return skip_erased(ERASURE_SERVICE, handle, erased_on=erased_on)
+
+
+def _dispatch_safe(
+    webhooks: WebhookStore,
+    tenant_id: TenantId,
+    topic: str,
+    payload: dict[str, Any],
+    webhook_secret_key: str | None,
+) -> None:
+    try:
+        deliveries = dispatch_event(
+            webhooks, tenant_id, topic, payload, secret_key=webhook_secret_key
+        )
+        if deliveries:
+            log.info("notification.webhooks_dispatched", topic=topic, count=len(deliveries))
+    except Exception as exc:
+        log.warning("notification.webhook_dispatch_failed", topic=topic, error=type(exc).__name__)
 
 
 def dispatch_job(dispatch: DispatchDue) -> Callable[[], None]:
@@ -165,12 +207,36 @@ def components(
     if settings.notification_store != "postgres":
         raise ValueError("the notification worker needs CW_NOTIFICATION_STORE=postgres")
     wiring = wire(settings, channels=channels, rules=rules)
+    webhook_store = PostgresWebhookStore.from_url(settings.database_url)
+    key = settings.webhook_secret_key
+    webhook_key = None if key is None else key.get_secret_value()
+    pending_webhooks: list[tuple[EventMessage, TenantId, dict[str, Any]]] = []
+    inner = sync_handler(
+        obligation_handler(
+            wiring.enqueue,
+            webhooks=webhook_store,
+            webhook_secret_key=webhook_key,
+            pending_webhooks=pending_webhooks,
+        )
+    )
+
+    async def post_commit_handler(message: EventMessage, unit: ProcessedUnit) -> None:
+        await inner(message, unit)
+        queued_hooks = [item for item in pending_webhooks if item[0].event_id == message.event_id]
+        pending_webhooks[:] = [
+            item for item in pending_webhooks if item[0].event_id != message.event_id
+        ]
+        for msg, tid, payload in queued_hooks:
+            await asyncio.to_thread(
+                _dispatch_safe, webhook_store, tid, msg.topic, payload, webhook_key
+            )
+
     return WorkerComponents(
         consumers=(
             ConsumerComponent(
                 group_id=GROUP_ID,
                 topics=TOPICS,
-                handler=sync_handler(obligation_handler(wiring.enqueue)),
+                handler=post_commit_handler,
             ),
             erasure_component(
                 ERASURE_SERVICE,

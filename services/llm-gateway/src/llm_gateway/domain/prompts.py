@@ -5,6 +5,7 @@ knows each prompt's owner, eval case count and text digest; an unregistered prom
 """
 
 import re
+import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol, Self
@@ -83,3 +84,32 @@ class PromptRegistry(Protocol):
     def get(self, name: str, version: str) -> PromptSpec | None: ...
 
     def list(self) -> Sequence[PromptSpec]: ...
+
+
+class MutablePromptRegistry:
+    """Runtime prompt overlay over a backing registry, thread-safe for admin updates."""
+
+    def __init__(self, base: PromptRegistry) -> None:
+        self._base = base
+        self._lock = threading.Lock()
+        self._overrides: dict[tuple[str, str], PromptSpec] = {}
+
+    def get(self, name: str, version: str) -> PromptSpec | None:
+        with self._lock:
+            found = self._overrides.get((name, version))
+        return found if found is not None else self._base.get(name, version)
+
+    def list(self) -> Sequence[PromptSpec]:
+        with self._lock:
+            merged = {(spec.name, spec.version): spec for spec in self._base.list()}
+            merged.update(self._overrides)
+        return list(merged.values())
+
+    def put(self, spec: PromptSpec) -> PromptSpec:
+        with self._lock:
+            self._overrides[(spec.name, spec.version)] = spec
+        return spec
+
+    def remove(self, name: str, version: str) -> bool:
+        with self._lock:
+            return self._overrides.pop((name, version), None) is not None

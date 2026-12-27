@@ -36,7 +36,7 @@ PHONE = "+919876543210"
 OTHER_PHONE = "+919876543211"
 STRANGER_PHONE = "+919876543212"
 MAIL = "owner@example.com"
-SECTIONS = {"recipients", "preferences", "notifications"}
+SECTIONS = {"recipients", "preferences", "notifications", "webhooks", "webhook_deliveries"}
 
 
 def register(

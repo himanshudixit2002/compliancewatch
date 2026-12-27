@@ -419,6 +419,23 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/v1/rulebook/review/samples": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Select a QA audit sample from decided review tasks */
+    post: operations["sample_review_tasks_v1_rulebook_review_samples_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/rulebook/review/stats": {
     parameters: {
       query?: never;
@@ -2572,6 +2589,35 @@ export type components = {
       /** Span Start */
       span_start: number;
     };
+    /** ReviewSampleIn */
+    ReviewSampleIn: {
+      /** Regulator */
+      regulator?: string | null;
+      /**
+       * Sample Size
+       * @default 5
+       */
+      sample_size?: number;
+      /**
+       * Seed
+       * @description Optional seed for deterministic sampling
+       */
+      seed?: number | null;
+    };
+    /** ReviewSampleOut */
+    ReviewSampleOut: {
+      /** Requested */
+      requested: number;
+      /** Sampled */
+      sampled: components["schemas"]["QueuedTaskOut"][];
+      /** Total Eligible */
+      total_eligible: number;
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated?: boolean;
+    };
     /** ReviewStatsOut */
     ReviewStatsOut: {
       /** By Regulator */
@@ -4590,6 +4636,69 @@ export interface operations {
       };
       /** @description Service Unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  sample_review_tasks_v1_rulebook_review_samples_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Shared secret for analyst actions (CW_RULEBOOK_REVIEW_TOKEN), accepted when CW_AUTH_MODE is header or dual and the request carries no bearer token */
+        "x-cw-review-token"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewSampleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewSampleOut"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

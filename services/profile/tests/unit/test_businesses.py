@@ -691,7 +691,7 @@ def test_every_business_route_is_public_and_lists_its_roles(api: TestClient) -> 
         if path.startswith(BUSINESSES)
         for operation in item.values()
     ]
-    assert len(operations) == 6
+    assert len(operations) == 7
     for operation in operations:
         assert operation["tags"] == ["public", "businesses"]
         assert operation["x-roles"] == ["owner", "staff", "ca_admin", "ca_staff", "compliance_lead"]

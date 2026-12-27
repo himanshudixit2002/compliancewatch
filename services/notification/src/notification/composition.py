@@ -49,6 +49,7 @@ from notification.application.recipients import (
 from notification.application.resend import ResendNotification
 from notification.application.retention import PurgeExpired
 from notification.application.send import SendNow
+from notification.application.webhooks import MemoryWebhookStore
 from notification.domain.channels import ChannelAdapter
 from notification.domain.policy import BatchPolicy, DigestPolicy
 from notification.domain.ports import (
@@ -59,6 +60,7 @@ from notification.domain.ports import (
 )
 from notification.domain.preferences import QuietHours
 from notification.domain.repository import UnitOfWorkFactory, WorkIndex
+from notification.domain.webhooks import WebhookStore
 from notification.infrastructure.email import SmtpEmailChannel
 from notification.infrastructure.identity_client import HttpConsentReader
 from notification.infrastructure.memory import MemoryStore
@@ -68,6 +70,7 @@ from notification.infrastructure.repository import PostgresUnitOfWorkFactory
 from notification.infrastructure.rulebook_client import HttpRuleVersionReader
 from notification.infrastructure.ses_feedback import SnsFeedbackReader
 from notification.infrastructure.sink import SinkChannel
+from notification.infrastructure.webhook_store import PostgresWebhookStore
 from notification.infrastructure.whatsapp import DisabledChannel, WhatsAppCloudChannel
 from notification.settings import NotificationSettings
 from notification.wiring import Wiring
@@ -124,6 +127,7 @@ def wire(
     obligations: ObligationReader | None = None,
     consents: ConsentReader | None = None,
     token_source: TokenSource | None = None,
+    webhooks: WebhookStore | None = None,
 ) -> Wiring:
     unit_of_work: UnitOfWorkFactory
     work_index: WorkIndex
@@ -135,11 +139,15 @@ def wire(
         unit_of_work, work_index, ping = memory, memory.work_index, memory.ping
         idempotency = MemoryIdempotencyStore()
         erased = memory.erased
+        resolved_webhooks: WebhookStore = webhooks if webhooks is not None else MemoryWebhookStore()
     else:
         postgres = PostgresUnitOfWorkFactory.from_url(settings.database_url)
         unit_of_work, work_index, ping = postgres, postgres.work_index, postgres.ping
         idempotency = SqlAlchemyIdempotencyStore(postgres.engine)
         erased = PostgresErasedTenants.pooled(settings.database_url)
+        resolved_webhooks = (
+            webhooks if webhooks is not None else PostgresWebhookStore(postgres.engine)
+        )
     auth = service_auth_from(settings, token_source=token_source)
     wired_channels = dict(default_channels(settings) if channels is None else channels)
     quiet_hours = QuietHours.parse(settings.quiet_hours_start, settings.quiet_hours_end)
@@ -198,7 +206,8 @@ def wire(
         get_notification=GetNotification(unit_of_work),
         list_notifications=ListNotifications(unit_of_work),
         resend=ResendNotification(unit_of_work),
-        export=ExportTenantData(unit_of_work),
+        export=ExportTenantData(unit_of_work, webhooks=resolved_webhooks),
+        webhook_store=resolved_webhooks,
         reconcile=reconcile,
         email_feedback=ReceiveEmailFeedback(
             email_feedback or SnsFeedbackReader(topic_arn=settings.notification_ses_topic_arn),

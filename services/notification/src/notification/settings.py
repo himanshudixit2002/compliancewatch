@@ -36,6 +36,7 @@ rollout, and is refused unless ``env`` is local or test.
 
 from typing import Literal, Self
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, model_validator
 
 from py_common.settings import Settings
@@ -74,6 +75,19 @@ class NotificationSettings(Settings):
     web_base_url: str = "http://localhost:3000"
     notification_bulk_enabled: bool = False
     obligation_url: str = "http://localhost:8005"
+    webhook_secret_key: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def _check_webhook_key(self) -> Self:
+        raw = "" if self.webhook_secret_key is None else self.webhook_secret_key.get_secret_value()
+        if raw:
+            try:
+                Fernet(raw.encode("ascii"))
+            except Exception as exc:
+                raise ValueError(
+                    "CW_NOTIFICATION_WEBHOOK_SECRET_KEY must be a valid Fernet key"
+                ) from exc
+        return self
 
     @model_validator(mode="after")
     def _sink_stays_local(self) -> Self:
