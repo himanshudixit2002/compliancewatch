@@ -25,6 +25,7 @@ export default async function BillingPage() {
     <BillingView
       title={SCREEN.title}
       plans={page.value.plans}
+      usage={page.value.usage}
       crumbs={crumbs}
       tabs={tabs}
       action={startSubscription}

@@ -226,9 +226,7 @@ export function checkTree(files: readonly SourceFile[]): Violation[] {
  * line here; the map is empty once every parked screen is built. architecture.test.ts holds the
  * map to the tree and the registry with `parkedFolderProblems`.
  */
-export const PARKED_FEATURES: Readonly<Record<string, readonly string[]>> = {
-  "admin-qa-triage": ["admin.qa-triage"],
-};
+export const PARKED_FEATURES: Readonly<Record<string, readonly string[]>> = {};
 
 /** The feature folders (their names under features/) that a file of the app layer imports. */
 export function featuresImportedByApp(files: readonly SourceFile[]): Set<string> {

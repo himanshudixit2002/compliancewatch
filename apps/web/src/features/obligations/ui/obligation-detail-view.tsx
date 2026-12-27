@@ -296,7 +296,13 @@ export function ObligationDetailView({
         )}
       </section>
 
-      <p className="text-sm">
+      <p className="flex flex-wrap gap-4 text-sm">
+        <Link
+          href={`/b/${view.businessId}/obligations/${view.id}/evidence` as Route}
+          className="text-primary underline-offset-2 hover:underline"
+        >
+          Evidence attachments
+        </Link>
         <Link href={listHref as Route} className="text-primary underline-offset-2 hover:underline">
           {t("obligation.backToList")}
         </Link>

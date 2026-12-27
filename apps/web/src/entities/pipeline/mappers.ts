@@ -13,6 +13,7 @@ import type {
   FetchStarted,
   Freshness,
   FreshnessDto,
+  NewSource,
   OutboxEvent,
   OutboxEventDto,
   Page,
@@ -30,6 +31,7 @@ import type {
   SourceDto,
   SourceEdit,
   SourceEditDto,
+  SourceInDto,
   StoredDocument,
   TaskDto,
   TaskResolved,
@@ -253,6 +255,21 @@ export function uploadStoredFromDto(dto: UploadOutDto): UploadStored {
     document: storedDocumentFromDto(dto.document),
     duplicate: dto.duplicate,
     workflowId: dto.workflow_id,
+  };
+}
+
+/** The POST body for adding a source. */
+export function newSourceToDto(input: NewSource, actorId: string, reason: string): SourceInDto {
+  return {
+    actor_id: actorId,
+    reason,
+    key: input.key,
+    name: input.name,
+    adapter_type: input.adapterType,
+    cadence_seconds: input.cadenceSeconds,
+    enabled: input.enabled,
+    paused: input.paused,
+    parameters: { ...input.parameters },
   };
 }
 

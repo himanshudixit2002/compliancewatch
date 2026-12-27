@@ -12,6 +12,7 @@ type Fetch = typeof fetch;
 /** The version line of docs/legal/whatsapp-consent.md: the notice a keyword opt-in agrees to. */
 export const DEFAULT_NOTICE_VERSION = "whatsapp-consent 0.1-draft";
 export const DEFAULT_NOTIFICATION_API_URL = "http://localhost:8006";
+export const DEFAULT_QA_API_URL = "http://localhost:8007";
 
 /**
  * The notification service's preference endpoints; recipient is the E.164 number. With a token
@@ -38,12 +39,15 @@ export class HttpPreferencesClient implements PreferencesClient {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ opted_in: optedIn, source: "whatsapp_keyword", language }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`preferences: ${res.status}`);
   }
 
   async isOptedIn(phone: string): Promise<boolean> {
-    const res = await authorizedFetch(this.fetchImpl, this.tokens, this.url(phone));
+    const res = await authorizedFetch(this.fetchImpl, this.tokens, this.url(phone), {
+      signal: AbortSignal.timeout(10_000),
+    });
     if (res.status === 404) return false;
     if (!res.ok) throw new Error(`preferences: ${res.status}`);
     const body = (await res.json()) as { opted_in?: unknown };
@@ -83,7 +87,7 @@ export class HttpReceiptsClient implements ReceiptsClient {
       this.fetchImpl,
       this.tokens,
       `${this.baseUrl.replace(/\/$/, "")}/v1/notification/receipts/whatsapp`,
-      { method: "POST", headers, body: JSON.stringify(body) },
+      { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) throw new Error(`receipts: ${res.status}`);
   }
@@ -179,6 +183,7 @@ export class HttpConsentLedger implements ConsentLedger {
           evidence: `keyword ${keyword} in WhatsApp message ${messageId} at ${at}, language ${language}`,
           message_id: messageId,
         }),
+        signal: AbortSignal.timeout(10_000),
       },
     );
     if (!res.ok) throw new Error(`consents: ${res.status}`);
@@ -264,6 +269,7 @@ export class CloudApiSender implements Sender {
           type: "text",
           text: { preview_url: false, body },
         }),
+        signal: AbortSignal.timeout(10_000),
       },
     );
     if (!res.ok) throw new Error(`cloud api: ${res.status} ${await res.text()}`);
@@ -285,9 +291,78 @@ export class LoggingSender implements Sender {
   }
 }
 
-/** The qa service is not connected yet; every question gets the "not connected" reply. */
+/** Fallback when WHATSAPP_QA_ENABLED is off; every question gets the "not connected" reply. */
 export class NotConnectedQa implements QaClient {
+  readonly enabled = false;
+
   async ask(): Promise<string | null> {
     return null;
   }
+}
+
+/** Calls the qa service (`POST /v1/qa/ask`) when WHATSAPP_QA_ENABLED=true. */
+export class HttpQaClient implements QaClient {
+  readonly enabled = true;
+  private readonly baseUrl: string;
+  private readonly fetchImpl: Fetch;
+  private readonly tokens: BearerSource | null;
+  private readonly tenantId: string | undefined;
+
+  constructor(
+    baseUrl: string,
+    fetchImpl: Fetch = fetch,
+    tokens: BearerSource | null = null,
+    tenantId?: string,
+  ) {
+    this.baseUrl = baseUrl;
+    this.fetchImpl = fetchImpl;
+    this.tokens = tokens;
+    this.tenantId = tenantId?.trim() || undefined;
+  }
+
+  async ask(_phone: string, question: string): Promise<string | null> {
+    const trimmed = question.trim().slice(0, 1000);
+    if (trimmed === "") return null;
+    if (this.tenantId === undefined) return null;
+    try {
+      const res = await authorizedFetch(
+        this.fetchImpl,
+        this.tokens,
+        `${this.baseUrl.replace(/\/$/, "")}/v1/qa/ask`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-tenant-id": this.tenantId,
+          },
+          body: JSON.stringify({ question: trimmed }),
+          signal: AbortSignal.timeout(10_000),
+        },
+      );
+      if (!res.ok) {
+        console.warn(`whatsapp-bot: qa request failed with HTTP ${res.status}`);
+        return null;
+      }
+      const body = (await res.json()) as { answer?: unknown };
+      return typeof body.answer === "string" && body.answer.trim() !== ""
+        ? body.answer.trim()
+        : null;
+    } catch (error) {
+      console.warn(`whatsapp-bot: qa request error: ${String(error)}`);
+      return null;
+    }
+  }
+}
+
+export function qaClient(
+  env: Readonly<Record<string, string | undefined>>,
+  fetchImpl: Fetch = fetch,
+  tokens: BearerSource | null = null,
+): QaClient {
+  if (env.WHATSAPP_QA_ENABLED !== "true") return new NotConnectedQa();
+  const tenantId = (env.WHATSAPP_QA_TENANT_ID ?? "").trim();
+  if (tenantId === "") {
+    throw new Error("WHATSAPP_QA_ENABLED=true requires WHATSAPP_QA_TENANT_ID");
+  }
+  return new HttpQaClient(env.QA_API_URL || DEFAULT_QA_API_URL, fetchImpl, tokens, tenantId);
 }

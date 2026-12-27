@@ -37,7 +37,20 @@ describe("adminToolGroups", () => {
     const tool = toAdminTool(screenById("admin.tenant"));
     expect(tool.href).toBeNull();
     expect(tool.services).toEqual(["identity"]);
-    expect(tool.waitsFor.some((item) => item.path.includes("/admin/tenants/"))).toBe(true);
+    expect(tool.waitsFor).toEqual([]);
+    const awaitedTool = toAdminTool({
+      ...screenById("admin.tenant"),
+      awaits: [
+        {
+          service: "identity",
+          method: "GET",
+          path: "/v1/identity/admin/tenants/{tenant_id}",
+          owner: "plan-a",
+          ref: "WP30",
+        },
+      ],
+    });
+    expect(awaitedTool.waitsFor.some((item) => item.path.includes("/admin/tenants/"))).toBe(true);
     expect(tool.roles).toEqual(["Admin"]);
     const workbench = toAdminTool(screenById("admin.review.task"));
     expect(workbench.services).toEqual(["pipeline", "profile", "rulebook"]);
@@ -46,7 +59,7 @@ describe("adminToolGroups", () => {
     expect(sources.href).toBe("/admin/sources");
     const hindi = toAdminTool(screenById("system.hindi-ui"));
     expect(hindi.services).toEqual([]);
-    expect(hindi.waitsFor[0]?.method).toBe("file");
+    expect(hindi.waitsFor).toEqual([]);
   });
 
   it("puts a tool without any placement under other", () => {

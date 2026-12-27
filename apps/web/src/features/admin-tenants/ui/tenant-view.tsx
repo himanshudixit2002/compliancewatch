@@ -89,37 +89,40 @@ export function TenantView({ crumbs, tenant, listHref, usersAction, planned }: T
       </Link>
       <KeyValue items={facts} aria-label={t("adminTenants.facts")} />
       <UsersPanel action={usersAction} tenantId={tenant.id} tenantName={tenant.name} />
-      <section
-        aria-labelledby="tenant-planned"
-        className="flex flex-col gap-3"
-        data-slot="tenant-planned"
-      >
-        <h2 id="tenant-planned" className="text-lg font-semibold text-fg">
-          {t("adminTenants.planned.heading")}
-        </h2>
-        <p className="max-w-prose text-sm text-fg-muted">{t("adminTenants.planned.intro")}</p>
-        <ul className="flex flex-col gap-2">
-          {planned.map((tool) => (
-            <li
-              key={tool.id}
-              data-planned={tool.id}
-              className="rounded-md border border-line bg-surface p-3 text-sm"
-            >
-              <p className="font-medium text-fg">
-                {tool.title} <span className="font-normal text-fg-muted">({tool.statusLabel})</span>
-              </p>
-              <ul className="mt-1 flex flex-col gap-0.5 text-fg-muted">
-                {tool.waitingFor.map((item) => (
-                  <li key={`${item.method} ${item.path}`}>
-                    <code className="font-mono text-xs">{`${item.method} ${item.path}`}</code> (
-                    {item.owner})
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {planned.length > 0 ? (
+        <section
+          aria-labelledby="tenant-planned"
+          className="flex flex-col gap-3"
+          data-slot="tenant-planned"
+        >
+          <h2 id="tenant-planned" className="text-lg font-semibold text-fg">
+            {t("adminTenants.planned.heading")}
+          </h2>
+          <p className="max-w-prose text-sm text-fg-muted">{t("adminTenants.planned.intro")}</p>
+          <ul className="flex flex-col gap-2">
+            {planned.map((tool) => (
+              <li
+                key={tool.id}
+                data-planned={tool.id}
+                className="rounded-md border border-line bg-surface p-3 text-sm"
+              >
+                <p className="font-medium text-fg">
+                  {tool.title}{" "}
+                  <span className="font-normal text-fg-muted">({tool.statusLabel})</span>
+                </p>
+                <ul className="mt-1 flex flex-col gap-0.5 text-fg-muted">
+                  {tool.waitingFor.map((item) => (
+                    <li key={`${item.method} ${item.path}`}>
+                      <code className="font-mono text-xs">{`${item.method} ${item.path}`}</code> (
+                      {item.owner})
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

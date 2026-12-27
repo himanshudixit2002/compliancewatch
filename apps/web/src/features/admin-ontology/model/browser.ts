@@ -1,5 +1,3 @@
-import { toAwaitedItem } from "@/entities/screen/mappers";
-import type { AwaitedItemView } from "@/entities/screen/types";
 import { operatorsFor, optionLabel } from "@/entities/ontology/mappers";
 import {
   ATTRIBUTE_LEVELS,
@@ -10,9 +8,9 @@ import {
   type OntologyAttribute,
   type OntologyOption,
 } from "@/entities/ontology/types";
-import { screenById } from "@/shared/config/screens";
 import { t, type MessageKey } from "@/shared/i18n";
 import { formatDate, isDateKey } from "@/shared/lib/dates";
+import type { AttributeUsageItem, RuleVersionSpec } from "../ports";
 
 /**
  * The ontology browser's model: the attributes `GET /v1/ontology` serves, grouped by the level of
@@ -141,13 +139,79 @@ export function ontologyBrowserView(ontology: Ontology): OntologyBrowserView {
   };
 }
 
-/** What the page says about the usage counts: the registry entry that waits for them. */
-export interface UsageNote {
-  title: string;
-  waitingFor: AwaitedItemView[];
+/** Usage counts across tenants and published rules referencing one attribute. */
+export interface AttributeUsageCounts {
+  known: number;
+  unsure: number;
+  notApplicable: number;
+  ruleKeys: readonly string[];
 }
 
-export function usageNote(): UsageNote {
-  const usage = screenById("admin.ontology.usage");
-  return { title: usage.title, waitingFor: usage.awaits.map(toAwaitedItem) };
+export interface AttributeUsageView {
+  byKey: Readonly<Record<string, AttributeUsageCounts>>;
+  unavailable: readonly string[];
+}
+
+/** Recursively collects attribute keys named by a rule predicate tree. */
+export function extractSpecAttributes(spec: unknown): string[] {
+  const keys = new Set<string>();
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    if (typeof node !== "object" || node === null) return;
+    const record = node as Record<string, unknown>;
+    if (typeof record.attribute === "string" && record.attribute !== "") {
+      keys.add(record.attribute);
+    }
+    if (typeof record.field === "string" && record.field !== "") {
+      keys.add(record.field);
+    }
+    for (const value of Object.values(record)) visit(value);
+  };
+  visit(spec);
+  return [...keys];
+}
+
+export function attributeUsageView(
+  usageItems: readonly AttributeUsageItem[] | null,
+  ruleSpecs: readonly RuleVersionSpec[] | null,
+): AttributeUsageView {
+  const unavailable: string[] = [];
+  if (usageItems === null) unavailable.push(t("ontology.usage.noCounts"));
+  if (ruleSpecs === null) unavailable.push(t("ontology.usage.noRules"));
+  const map = new Map<
+    string,
+    { known: number; unsure: number; notApplicable: number; rules: Set<string> }
+  >();
+  const entry = (key: string) => {
+    let found = map.get(key);
+    if (found === undefined) {
+      found = { known: 0, unsure: 0, notApplicable: 0, rules: new Set<string>() };
+      map.set(key, found);
+    }
+    return found;
+  };
+  for (const item of usageItems ?? []) {
+    const row = entry(item.key);
+    if (item.state === "known") row.known += item.count;
+    else if (item.state === "unsure") row.unsure += item.count;
+    else if (item.state === "not_applicable") row.notApplicable += item.count;
+  }
+  for (const rule of ruleSpecs ?? []) {
+    for (const attr of extractSpecAttributes(rule.specification)) {
+      entry(attr).rules.add(rule.ruleKey);
+    }
+  }
+  const byKey: Record<string, AttributeUsageCounts> = {};
+  for (const [key, value] of map.entries()) {
+    byKey[key] = {
+      known: value.known,
+      unsure: value.unsure,
+      notApplicable: value.notApplicable,
+      ruleKeys: [...value.rules].sort(),
+    };
+  }
+  return { byKey, unavailable };
 }

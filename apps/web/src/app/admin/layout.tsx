@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { toSessionDto } from "@/entities/session/mappers";
+import { setLocaleAction } from "@/features/locale";
 import { requireAdmin, requireMfa } from "@/server/dal";
 import { webEnvName } from "@/server/env";
+import { getLocale } from "@/server/locale";
 import { adminNavFor } from "@/shared/config/nav";
 import { hrefFor, screenById } from "@/shared/config/screens";
 import { InternalShell } from "@/shared/ui/internal-shell";
+import { LocaleSwitcher } from "@/shared/ui/locale-switcher";
 import { SessionMenu } from "@/shared/ui/session-menu";
 
 // The session and the environment label are read per request, never baked in at build time.
@@ -19,11 +22,17 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   await requireAdmin({ next: home });
   const session = await requireMfa({ next: home });
   const groups = adminNavFor({ roles: session.roles, tenantKind: session.tenantKind });
+  const locale = await getLocale();
   return (
     <InternalShell
       groups={groups}
       environment={webEnvName()}
-      userMenu={<SessionMenu session={toSessionDto(session)} />}
+      userMenu={
+        <div className="flex items-center gap-2">
+          <LocaleSwitcher locale={locale} action={setLocaleAction} />
+          <SessionMenu session={toSessionDto(session)} />
+        </div>
+      }
     >
       {children}
     </InternalShell>

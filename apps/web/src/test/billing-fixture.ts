@@ -1,4 +1,4 @@
-import type { PlanDto, SubscriptionDto } from "@/entities/billing/types";
+import type { EntitlementsDto, PlanDto, SubscriptionDto } from "@/entities/billing/types";
 
 /**
  * Identity billing bodies for unit tests: synthetic plans and a subscription as a provider
@@ -31,6 +31,16 @@ export function subscriptionDto(overrides: Partial<SubscriptionDto> = {}): Subsc
     started_at: "2000-01-01T00:00:00Z",
     checkout_url: "https://checkout.example.com/sub_example_1",
     quantity: 1,
+    ...overrides,
+  };
+}
+
+export function entitlementsDto(overrides: Partial<EntitlementsDto> = {}): EntitlementsDto {
+  return {
+    plan_key: "free",
+    status: "free",
+    limits: { registrations: 2, seats: 3 },
+    enforced: false,
     ...overrides,
   };
 }

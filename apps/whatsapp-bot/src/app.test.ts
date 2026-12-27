@@ -50,7 +50,7 @@ function fakeDeps(ledger?: ConsentLedger) {
   return { deps, optIns, sent, calls, logged, consents };
 }
 
-function inbound(text: string, from = "919876543210") {
+function inbound(text: string, from = "919876543210", id = "wamid.1") {
   return {
     object: "whatsapp_business_account",
     entry: [
@@ -62,9 +62,7 @@ function inbound(text: string, from = "919876543210") {
             value: {
               messaging_product: "whatsapp",
               metadata: { display_phone_number: "1", phone_number_id: "42" },
-              messages: [
-                { from, id: "wamid.1", timestamp: "1", type: "text", text: { body: text } },
-              ],
+              messages: [{ from, id, timestamp: "1", type: "text", text: { body: text } }],
             },
           },
         ],
@@ -161,7 +159,7 @@ describe("whatsapp-bot http surface", () => {
     expect(res.status).toBe(200);
     expect(optIns.get("919876543210")).toBe(false);
     expect(sent[0]?.body).toContain("Reply START");
-    await post(app, inbound("शुरू"));
+    await post(app, inbound("शुरू", "919876543210", "wamid.2"));
     expect(optIns.get("919876543210")).toBe(true);
     expect(sent[1]?.body).toContain("STOP");
     expect(/[ऀ-ॿ]/.test(sent[1]?.body ?? "")).toBe(true);
@@ -171,10 +169,10 @@ describe("whatsapp-bot http surface", () => {
     const { app, sent } = build();
     await post(app, inbound("When is GSTR-3B due?"));
     expect(sent[0]?.body).toContain("Reply START");
-    await post(app, inbound("START"));
-    await post(app, inbound("When is GSTR-3B due?"));
+    await post(app, inbound("START", "919876543210", "wamid.2"));
+    await post(app, inbound("When is GSTR-3B due?", "919876543210", "wamid.3"));
     expect(sent[2]?.body).toContain("not answered on WhatsApp yet");
-    const help = await post(app, inbound("HELP"));
+    const help = await post(app, inbound("HELP", "919876543210", "wamid.4"));
     expect(help.status).toBe(200);
     expect(sent[3]?.body).toContain("Reply START to receive them");
   });
@@ -227,8 +225,8 @@ describe("whatsapp-bot http surface", () => {
     await post(app, inbound("STOP"));
     expect(calls).toEqual(["preference false", "consent false STOP wamid.1"]);
     consents.failing = true;
-    await post(app, inbound("band karo"));
-    expect(calls.slice(2)).toEqual(["preference false", "consent false BAND KARO wamid.1"]);
+    await post(app, inbound("band karo", "919876543210", "wamid.2"));
+    expect(calls.slice(2)).toEqual(["preference false", "consent false BAND KARO wamid.2"]);
     expect(optIns.get("919876543210")).toBe(false);
     expect(sent[1]?.body).toContain("Reply START");
     expect(logged).toEqual([
@@ -245,11 +243,15 @@ describe("whatsapp-bot http surface", () => {
       (line) => lines.push(line),
     );
     const { app, optIns } = build(true, ledger);
-    await post(app, inbound("START"));
-    await post(app, inbound("STOP"));
+    await post(app, inbound("START", "919876543210", "wamid.1"));
+    await post(app, inbound("STOP", "919876543210", "wamid.2"));
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(optIns.get("919876543210")).toBe(false);
     expect(lines[0]).toContain("would record the opt-in of ********3210");
+    // Replaying an already-seen message id is ignored cleanly.
+    const dup = await post(app, inbound("START", "919876543210", "wamid.1"));
+    expect(await dup.json()).toEqual({ received: true, messages: 0, statuses: 0 });
+    expect(optIns.get("919876543210")).toBe(false);
   });
 
   it("statuses and inbound times are forwarded with the token before anything is handled", async () => {

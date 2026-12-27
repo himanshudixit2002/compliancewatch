@@ -30,7 +30,27 @@ describe("sitemapSections", () => {
       "/legal/whatsapp-consent",
     ]);
     const reports = toSitemapRow(screenById("admin.error-reports"));
-    expect(reports.waitsFor).toEqual([
+    expect(reports.waitsFor).toEqual([]);
+    const awaitedReports = toSitemapRow({
+      ...screenById("admin.error-reports"),
+      awaits: [
+        {
+          service: "rulebook",
+          method: "GET",
+          path: "/v1/rulebook/error-reports",
+          owner: "plan-a",
+          ref: "WP24",
+        },
+        {
+          service: "rulebook",
+          method: "POST",
+          path: "/v1/rulebook/error-reports/{report_id}/decision",
+          owner: "plan-a",
+          ref: "WP24",
+        },
+      ],
+    });
+    expect(awaitedReports.waitsFor).toEqual([
       { method: "GET", path: "/v1/rulebook/error-reports", owner: "services track (WP24)" },
       {
         method: "POST",
@@ -41,7 +61,7 @@ describe("sitemapSections", () => {
     expect(reports.roles).toContain("Analyst");
     expect(toSitemapRow(screenById("admin.review.stats")).waitsFor).toEqual([]);
     const hindi = toSitemapRow(screenById("system.hindi-ui"));
-    expect(hindi.waitsFor[0]?.method).toBe("file");
+    expect(hindi.waitsFor).toEqual([]);
   });
 
   it("drops empty sections", () => {

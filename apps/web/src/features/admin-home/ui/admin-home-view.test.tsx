@@ -61,9 +61,9 @@ describe("AdminHomeView", () => {
     const pipeline = container.querySelector("[data-tool='admin.pipeline']");
     expect(pipeline?.textContent).toContain("Available");
     const audit = container.querySelector("[data-tool='admin.audit']");
-    expect(audit?.textContent).toContain("Ready to build");
+    expect(audit?.textContent).toContain("Available");
     const tenants = container.querySelector("[data-tool='admin.tenants']");
-    expect(tenants?.textContent).toContain("Ready to build");
+    expect(tenants?.textContent).toContain("Available");
     // axe over every tool group is page sized and slow in jsdom on CI runners, so it checks one
     // group's table here; e2e/admin-home.spec.ts runs AxeBuilder over the whole /admin page.
     const engine = container.querySelector<HTMLElement>("[data-group='engine']");

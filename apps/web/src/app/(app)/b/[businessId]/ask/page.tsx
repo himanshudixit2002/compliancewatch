@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AskView, askQuestion, getAskPage } from "@/features/ask";
 import { businessFlags, businessHeaderLinks } from "@/features/business";
+import { AnswerFeedbackForm, submitAnswerFeedbackAction } from "@/features/eval-console";
 import { requireScreenSession } from "@/server/dal";
 import { screenById } from "@/shared/config/screens";
 import { isUuid } from "@/shared/lib/identifiers";
@@ -27,17 +28,20 @@ export default async function AskPage({ params }: Props) {
     return <ServiceError heading={SCREEN.title} error={page.error} />;
   }
   return (
-    <AskView
-      title={SCREEN.title}
-      view={page.value}
-      header={businessHeaderLinks(
-        "owner.ask",
-        session,
-        businessId,
-        page.value.business.name,
-        await businessFlags(session),
-      )}
-      action={askQuestion}
-    />
+    <>
+      <AskView
+        title={SCREEN.title}
+        view={page.value}
+        header={businessHeaderLinks(
+          "owner.ask",
+          session,
+          businessId,
+          page.value.business.name,
+          await businessFlags(session),
+        )}
+        action={askQuestion}
+      />
+      <AnswerFeedbackForm action={submitAnswerFeedbackAction} businessId={businessId} />
+    </>
   );
 }

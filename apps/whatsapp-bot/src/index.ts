@@ -6,22 +6,32 @@ import {
   DEFAULT_NOTIFICATION_API_URL,
   HttpPreferencesClient,
   LoggingSender,
-  NotConnectedQa,
   consentLedger,
+  qaClient,
   receiptsClient,
 } from "./clients.ts";
 
 const env = process.env;
 const port = Number(env.PORT ?? 8080);
-const sendEnabled = env.WHATSAPP_SEND_ENABLED === "true";
-const sender =
-  sendEnabled && env.WHATSAPP_PHONE_NUMBER_ID && env.WHATSAPP_ACCESS_TOKEN
-    ? new CloudApiSender(
-        env.WHATSAPP_PHONE_NUMBER_ID,
-        env.WHATSAPP_ACCESS_TOKEN,
-        env.WHATSAPP_API_VERSION ?? "v21.0",
-      )
-    : new LoggingSender();
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`Invalid PORT value: ${String(env.PORT)}`);
+}
+const sendConfigured =
+  env.WHATSAPP_SEND_ENABLED === "true" &&
+  Boolean(env.WHATSAPP_PHONE_NUMBER_ID) &&
+  Boolean(env.WHATSAPP_ACCESS_TOKEN);
+if (env.WHATSAPP_SEND_ENABLED === "true" && !sendConfigured) {
+  console.warn(
+    "whatsapp-bot: WHATSAPP_SEND_ENABLED is true but WHATSAPP_PHONE_NUMBER_ID or WHATSAPP_ACCESS_TOKEN is missing; falling back to LoggingSender",
+  );
+}
+const sender = sendConfigured
+  ? new CloudApiSender(
+      env.WHATSAPP_PHONE_NUMBER_ID as string,
+      env.WHATSAPP_ACCESS_TOKEN as string,
+      env.WHATSAPP_API_VERSION ?? "v21.0",
+    )
+  : new LoggingSender();
 // The bot's own access token: with BOT_SERVICE_CLIENT_SECRET set, BOT_SERVICE_CLIENT_ID (default
 // whatsapp-bot) gets one from identity at IDENTITY_API_URL, and every call to notification and
 // identity carries it. Without the secret no token is sent and the shared tokens alone apply.
@@ -35,11 +45,19 @@ const consents = consentLedger(env, fetch, console.log, tokens);
 // service token; without either they are not forwarded, and the bot says so once at start.
 const receipts = receiptsClient(env, fetch, console.warn, tokens);
 
+const requireSignature = env.WHATSAPP_REQUIRE_SIGNATURE !== "false";
+if (requireSignature && !(env.WHATSAPP_APP_SECRET ?? "").trim()) {
+  console.warn(
+    "whatsapp-bot: WHATSAPP_REQUIRE_SIGNATURE is true but WHATSAPP_APP_SECRET is empty; every webhook POST will be rejected with 401",
+  );
+}
+const qaEnabled = env.WHATSAPP_QA_ENABLED === "true";
+
 const app = createApp(
   {
     verifyToken: env.WHATSAPP_VERIFY_TOKEN ?? "",
     appSecret: env.WHATSAPP_APP_SECRET ?? "",
-    requireSignature: env.WHATSAPP_REQUIRE_SIGNATURE !== "false",
+    requireSignature,
   },
   {
     preferences: new HttpPreferencesClient(
@@ -49,14 +67,14 @@ const app = createApp(
     ),
     consents,
     sender,
-    qa: new NotConnectedQa(),
+    qa: qaClient(env, fetch, tokens),
   },
   receipts,
 );
 
 const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(
-    `whatsapp-bot listening on http://localhost:${info.port} (send ${sendEnabled ? "enabled" : "disabled"}, consent recording ${consentRecording ? "enabled" : "disabled"}, service token ${tokens === null ? "off" : `for client ${tokens.clientId}`})`,
+    `whatsapp-bot listening on http://localhost:${info.port} (send ${sendConfigured ? "enabled" : "disabled"}, consent recording ${consentRecording ? "enabled" : "disabled"}, qa ${qaEnabled ? "enabled" : "disabled"}, service token ${tokens === null ? "off" : `for client ${tokens.clientId}`})`,
   );
 });
 

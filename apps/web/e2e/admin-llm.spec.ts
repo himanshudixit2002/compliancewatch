@@ -59,9 +59,7 @@ test.describe("LLM gateway pages", () => {
           prompt.eval_cases === 0 ? "No eval case" : String(prompt.eval_cases),
         );
       }
-      await expect(page.locator("[data-slot='edit-awaits']")).toContainText(
-        "PUT /v1/llm-gateway/prompts/{name}",
-      );
+      await expect(page.getByRole("heading", { name: "Register / override prompt" })).toBeVisible();
       await checkA11y();
     });
 

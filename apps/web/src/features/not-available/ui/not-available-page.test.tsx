@@ -27,7 +27,12 @@ describe("NotAvailablePage", () => {
   });
 
   it("says no backend exists for a planned screen and shows its notes", () => {
-    const view = toNotAvailableView({ ...screenById("admin.backfill"), awaits: [] });
+    const view = toNotAvailableView({
+      ...screenById("admin.backfill"),
+      status: "planned",
+      awaits: [],
+      notes: "Runs via make backfill until wired.",
+    });
     render(<NotAvailablePage view={view} backHref="/" />);
     expect(screen.getByText("No backend exists for this tool yet.")).toBeDefined();
     expect(screen.getByText(/make backfill/)).toBeDefined();
@@ -37,6 +42,7 @@ describe("NotAvailablePage", () => {
   it("says a ready tool's backend is on main, lists what it will use and keeps its preview slot", () => {
     const ready = {
       ...screenById("admin.evals.run"),
+      status: "ready" as const,
       awaitsFiles: [{ path: "packages/example/registry.json", owner: "plan-a" as const }],
       preview: "ExamplePreview",
     };

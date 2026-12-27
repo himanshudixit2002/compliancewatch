@@ -26,9 +26,10 @@ export function Select({ className, options, placeholder, children, ...props }: 
       <select
         data-slot="select"
         className={cn(
-          "h-9 w-full appearance-none rounded-md border border-line-strong bg-surface-raised py-1 pr-9 pl-3 text-base text-fg shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/30 md:text-sm",
+          "h-9 w-full appearance-none rounded-md border border-line-strong bg-surface-raised py-1 pr-9 pl-3 text-base text-fg shadow-xs transition-[color,box-shadow] outline-none [-moz-appearance:none] [-webkit-appearance:none] focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/30 md:text-sm [&::picker-icon]:hidden",
           className,
         )}
+        style={{ appearance: "none", WebkitAppearance: "none", MozAppearance: "none" }}
         {...props}
       >
         {placeholder !== undefined ? (

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { toAwaitedItem } from "@/entities/screen/mappers";
 import {
   AdminNotificationView,
   TenantNeededView,
   getAdminNotification,
   readTenant,
+  resendNotification,
+  type ResendOffer,
 } from "@/features/notifications";
+import { newIdempotencyKey } from "@/server/api/idempotency";
 import { requireScreenSession } from "@/server/dal";
 import { breadcrumbsFor } from "@/shared/config/nav";
 import { hrefFor, isVisibleTo, screenById } from "@/shared/config/screens";
@@ -60,8 +62,12 @@ export default async function AdminNotificationPage({ params, searchParams }: Pr
     }
     return crumb;
   });
-  const resend = isVisibleTo(RESEND, session.roles, session.tenantKind)
-    ? { title: RESEND.title, waitingFor: RESEND.awaits.map(toAwaitedItem) }
-    : null;
+  // Only a notification that failed for good is resent (the service's 409 otherwise), by an
+  // admin; the page says so in place of the control for any other state.
+  const resend: ResendOffer | null = !isVisibleTo(RESEND, session.roles, session.tenantKind)
+    ? null
+    : page.value.detail.state === "failed"
+      ? { kind: "offered", action: resendNotification, idempotencyKey: newIdempotencyKey() }
+      : { kind: "not-failed" };
   return <AdminNotificationView crumbs={named} view={page.value} resend={resend} />;
 }

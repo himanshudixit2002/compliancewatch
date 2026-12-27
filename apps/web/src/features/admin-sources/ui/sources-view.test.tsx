@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { runAxe } from "@compliancewatch/ui/test/axe";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sourceFromDto } from "@/entities/pipeline/mappers";
 import { crawlRunDto, sourceDto, uploadSourceDto } from "@/test/pipeline-fixture";
-import { addSourceNote, runSummary, sourcesView, type CrawlState } from "../model/sources";
+import { runSummary, sourcesView, type CrawlState } from "../model/sources";
 import { SourcesError, SourcesView } from "./sources-view";
 
 const CRUMBS = [
@@ -45,7 +45,12 @@ function view(crawl: CrawlState["latestScheduled"]) {
 describe("SourcesView", () => {
   it("lists each source with its state, freshness, latest crawl and watermark, under the crawl switch", async () => {
     const { container } = render(
-      <SourcesView title="Sources" crumbs={CRUMBS} view={view({ kind: "none" })} addNote={null} />,
+      <SourcesView
+        title="Sources"
+        crumbs={CRUMBS}
+        view={view({ kind: "none" })}
+        addAction={null}
+      />,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeDefined();
     const banner = container.querySelector("[data-slot='crawl-banner']");
@@ -72,32 +77,30 @@ describe("SourcesView", () => {
     expect(counts?.textContent).toContain("Failing1");
     expect(counts?.textContent).toContain("Late or stale1");
     expect(counts?.textContent).toContain("Upload-only1");
-    expect(container.querySelector("[data-slot='add-source-note']")).toBeNull();
+    expect(container.querySelector("[data-slot='add-source']")).toBeNull();
     expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  it("names the schedule's latest crawl or why it could not be read, and the note for an admin", () => {
+  it("names the schedule's latest crawl or why it could not be read, and shows add dialog for an admin", () => {
     const run = runSummary(sourceFromDto(sourceDto()).latestRun!);
     const { container, rerender } = render(
       <SourcesView
         title="Sources"
         crumbs={CRUMBS}
         view={view({ kind: "run", sourceKey: "example_notices", summary: run })}
-        addNote={addSourceNote()}
+        addAction={vi.fn(async () => ({ status: "idle" as const }))}
       />,
     );
     expect(container.querySelector("[data-slot='latest-scheduled']")?.textContent).toContain(
       "The schedule's latest crawl: example_notices, Completed, started",
     );
-    expect(container.querySelector("[data-slot='add-source-note']")?.textContent).toContain(
-      "POST /v1/pipeline/sources",
-    );
+    expect(screen.getByRole("button", { name: "Add a source" })).toBeDefined();
     rerender(
       <SourcesView
         title="Sources"
         crumbs={CRUMBS}
         view={view({ kind: "error", message: "Example failure", correlationId: "req-1" })}
-        addNote={null}
+        addAction={null}
       />,
     );
     expect(container.querySelector("[data-slot='latest-scheduled']")?.textContent).toContain(
@@ -111,7 +114,7 @@ describe("SourcesView", () => {
       latestScheduled: { kind: "none" },
     });
     const { container, rerender } = render(
-      <SourcesView title="Sources" crumbs={CRUMBS} view={empty} addNote={null} />,
+      <SourcesView title="Sources" crumbs={CRUMBS} view={empty} addAction={null} />,
     );
     expect(screen.getByRole("heading", { name: "The pipeline lists no source" })).toBeDefined();
     expect(container.textContent).toContain("declares crawling on by default");

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { runAxe } from "@compliancewatch/ui/test/axe";
 import { describe, expect, it } from "vitest";
 import { ontologyFixture } from "@/test/ontology-fixture";
-import { ontologyBrowserView, usageNote } from "../model/browser";
+import { attributeUsageView, ontologyBrowserView } from "../model/browser";
 import { OntologyView } from "./ontology-view";
 
 const CRUMBS = [
@@ -11,22 +11,26 @@ const CRUMBS = [
 ];
 
 describe("OntologyView", () => {
-  it("shows the facts, the waiting usage counts and one table per level", async () => {
+  it("shows the facts, the usage counts and one table per level", async () => {
     const view = ontologyBrowserView(ontologyFixture());
+    const usage = attributeUsageView(
+      [{ key: "example_band", state: "known", count: 3 }],
+      [{ ruleKey: "example_rule", specification: { attribute: "example_band" } }],
+    );
     const { container } = render(
-      <OntologyView title="Ontology" crumbs={CRUMBS} view={view} usage={usageNote()} />,
+      <OntologyView title="Ontology" crumbs={CRUMBS} view={view} usage={usage} />,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Ontology" })).toBeDefined();
     const facts = container.querySelector("dl[aria-label='About this ontology']") as HTMLElement;
     expect(facts.textContent).toContain("0.0.1, language en");
     expect(facts.textContent).toContain("Needs an analyst's review");
     expect(facts.textContent).toContain(String(view.total));
-
-    const usage = container.querySelector("[data-slot='usage-awaits']");
-    expect(usage?.textContent).toContain(
-      "GET /v1/profile/admin/attribute-usage (services track (WP30))",
+    expect(container.querySelector("[data-slot='usage-example_band']")?.textContent).toContain(
+      "3 known, 0 unsure, 0 not applicable",
     );
-    expect(screen.getByText("Attribute usage: not shown yet")).toBeDefined();
+    expect(container.querySelector("[data-slot='usage-example_band']")?.textContent).toContain(
+      "1 published rules",
+    );
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent)).toEqual([
       "Legal entity (PAN)",
@@ -62,8 +66,14 @@ describe("OntologyView", () => {
       wordingReviewed: true,
     });
     const { container } = render(
-      <OntologyView title="Ontology" crumbs={CRUMBS} view={view} usage={usageNote()} />,
+      <OntologyView
+        title="Ontology"
+        crumbs={CRUMBS}
+        view={view}
+        usage={attributeUsageView(null, null)}
+      />,
     );
+    expect(container.querySelector("[data-slot='usage-unavailable']")).not.toBeNull();
     expect(screen.getByText("Attributes this app cannot show")).toBeDefined();
     expect(screen.getByText(/left out: example_unknown\./)).toBeDefined();
     expect(screen.getByText("Reviewed by an analyst")).toBeDefined();

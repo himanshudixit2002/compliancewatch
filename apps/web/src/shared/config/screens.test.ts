@@ -307,7 +307,7 @@ describe("routes", () => {
     expect(livePageHref("/admin/sources")).toBe("/admin/sources");
     expect(livePageHref("/admin/team")).toBe("/admin/team");
     expect(livePageHref("/admin/audit")).toBe("/admin/audit");
-    expect(livePageHref("/admin/qa-triage")).toBeNull();
+    expect(livePageHref("/admin/qa-triage")).toBe("/admin/qa-triage");
     expect(livePageHref("/admin/nowhere")).toBeNull();
     expect(livePageHref("/legal/[doc]")).toBeNull();
   });
@@ -319,7 +319,8 @@ describe("routes", () => {
     expect(owner).toContain("system.home");
     expect(owner).not.toContain("admin.home");
     expect(owner).not.toContain("ca.clients");
-    expect(isVisibleTo(screenById("owner.evidence"), ["owner"], "ca_firm")).toBe(false);
+    expect(isVisibleTo(screenById("owner.evidence"), ["owner"], "ca_firm")).toBe(true);
+    expect(isVisibleTo(screenById("owner.evidence"), ["owner"], "internal")).toBe(false);
     expect(isVisibleTo(screenById("owner.evidence"), ["owner"])).toBe(true);
     for (const role of ROLES) {
       expect(screensFor([role]).length, role).toBeGreaterThan(1);
@@ -338,14 +339,17 @@ describe("hardened awaits", () => {
     expect(hasLanded({ ...keyed, owner: "plan-a", ref: "WP0", header: "X-Example-Header" })).toBe(
       false,
     );
-    // The resend waited for the hardened route; its spec now requires the Idempotency-Key, so
-    // the await has landed and the entry is ready.
-    const resend = screenById("admin.notification.resend").awaits[0];
-    expect(resend?.header).toBe("Idempotency-Key");
-    expect(resend !== undefined && isCommitted(resend)).toBe(true);
-    expect(resend !== undefined && hasLanded(resend)).toBe(true);
-    expect(resend !== undefined && hasLanded({ ...resend, header: "X-Example-Header" })).toBe(
-      false,
-    );
+    // The hardened await check runs on a synthetic route carrying the header requirement.
+    const resend = {
+      ...keyed,
+      service: "notification" as const,
+      path: "/v1/notification/notifications/{notification_id}/resend",
+      owner: "plan-a" as const,
+      ref: "WP30",
+      header: "Idempotency-Key",
+    };
+    expect(isCommitted(resend)).toBe(true);
+    expect(hasLanded(resend)).toBe(true);
+    expect(hasLanded({ ...resend, header: "X-Example-Header" })).toBe(false);
   });
 });

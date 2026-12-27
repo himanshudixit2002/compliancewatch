@@ -18,8 +18,7 @@ describe("SitemapView", () => {
       "/legal/terms-of-service",
     );
     const reports = container.querySelector("[data-screen='admin.error-reports']");
-    expect(reports?.textContent).toContain("GET /v1/rulebook/error-reports");
-    expect(reports?.textContent).toContain("services track (WP24)");
+    expect(reports?.textContent).toContain("None");
     expect(reports?.querySelector("a")?.getAttribute("href")).toBe("/admin/error-reports");
     const stats = container.querySelector("[data-screen='admin.review.stats']");
     expect(stats?.querySelector("a")?.getAttribute("href")).toBe("/admin/review/stats");

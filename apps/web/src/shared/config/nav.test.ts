@@ -36,6 +36,7 @@ describe("settingsNavFor", () => {
         "/settings/data-rights",
         "/settings/team",
         "/settings/activity",
+        "/settings/api-keys",
       ],
     );
     expect(settingsNavFor({ roles: ["staff"], tenantKind: "business" }).map((l) => l.id)).toEqual([
@@ -186,9 +187,9 @@ describe("navFor", () => {
     expect(links.find((link) => link.id === "admin.sources")?.status).toBeUndefined();
     expect(links.find((link) => link.id === "admin.pipeline")?.status).toBeUndefined();
     expect(links.find((link) => link.id === "admin.team")?.status).toBeUndefined();
-    expect(links.find((link) => link.id === "admin.audit")?.status).toBe("ready");
-    expect(links.find((link) => link.id === "admin.tenants")?.status).toBe("ready");
-    expect(links.find((link) => link.id === "admin.backfill")?.status).toBe("planned");
+    expect(links.find((link) => link.id === "admin.audit")?.status).toBeUndefined();
+    expect(links.find((link) => link.id === "admin.tenants")?.status).toBeUndefined();
+    expect(links.find((link) => link.id === "admin.backfill")?.status).toBeUndefined();
   });
 
   it("only uses known group keys on registry entries", () => {

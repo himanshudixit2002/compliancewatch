@@ -3,7 +3,6 @@ import { sourceFromDto } from "@/entities/pipeline/mappers";
 import { SOURCE_STATUSES, FRESHNESS_STATES } from "@/entities/pipeline/types";
 import { crawlRunDto, sourceDto, uploadSourceDto } from "@/test/pipeline-fixture";
 import {
-  addSourceNote,
   cadenceText,
   formatCount,
   formatSeconds,
@@ -154,12 +153,5 @@ describe("sourceRow and sourcesView", () => {
       "example_statutes",
     ]);
     expect(view.crawl).toBe(CRAWL);
-  });
-
-  it("takes the note on adding a source from its registry entry", () => {
-    const note = addSourceNote();
-    expect(note.title).toBe("Add a source");
-    expect(note.routes).toEqual(["POST /v1/pipeline/sources"]);
-    expect(note.notes).toContain("POST /v1/pipeline/sources");
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { runAxe } from "@compliancewatch/ui/test/axe";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { notificationFromDto } from "@/entities/notification/mappers";
 import {
   BUSINESS_ID,
@@ -29,7 +29,7 @@ function valueOf(container: HTMLElement, label: string): string | null | undefin
 }
 
 describe("AdminNotificationView", () => {
-  it("shows the record with the operator's ids, the tenant, and what resending waits for", async () => {
+  it("shows the record with the operator's ids, the tenant, and the resend dialog when failed", async () => {
     const { container } = render(
       <AdminNotificationView
         crumbs={CRUMBS}
@@ -40,14 +40,9 @@ describe("AdminNotificationView", () => {
           fallbackHref: null,
         }}
         resend={{
-          title: "Resend a notification",
-          waitingFor: [
-            {
-              method: "POST",
-              path: "/v1/notification/notifications/{notification_id}/resend",
-              owner: "services track (WP30), requiring Idempotency-Key",
-            },
-          ],
+          kind: "offered",
+          action: vi.fn(async () => ({ status: "idle" as const })),
+          idempotencyKey: "00000000-0000-4000-8000-0000000000bb",
         }}
       />,
     );
@@ -58,19 +53,30 @@ describe("AdminNotificationView", () => {
     ).toBe(LIST);
     expect(valueOf(container, "Obligation id")).toBe(OBLIGATION_ID);
     expect(valueOf(container, "Business id")).toBe(BUSINESS_ID);
-    expect(screen.getByText("Resend a notification: not offered yet")).toBeDefined();
-    // The route is built (M3-8); what is missing is the page's reason dialog (W11), and the
-    // banner says so rather than claiming the route takes no reason.
-    expect(screen.getByText(/The console does not offer resending yet: the dialog/)).toBeDefined();
-    expect(container.textContent).not.toContain("the route on main does not take");
-    expect(container.querySelector("[data-slot='resend-awaits']")?.textContent).toContain(
-      "POST /v1/notification/notifications/{notification_id}/resend (services track (WP30), requiring Idempotency-Key)",
-    );
-    expect(screen.queryByRole("button", { name: /resend/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Resend notification" })).toBeDefined();
     expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  it("leaves the resend note out for a role it is not for", () => {
+  it("explains only failed notifications can be resent when state is not failed", () => {
+    render(
+      <AdminNotificationView
+        crumbs={CRUMBS}
+        view={{
+          tenantId: TENANT,
+          detail: notificationDetail(notificationFromDto(notificationDto({ state: "delivered" }))),
+          listHref: LIST,
+          fallbackHref: null,
+        }}
+        resend={{ kind: "not-failed" }}
+      />,
+    );
+    expect(
+      screen.getByText(/Only a notification that failed for good can be resent/),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Resend notification" })).toBeNull();
+  });
+
+  it("leaves the resend section out for a role it is not for", () => {
     render(
       <AdminNotificationView
         crumbs={CRUMBS}
@@ -83,7 +89,7 @@ describe("AdminNotificationView", () => {
         resend={null}
       />,
     );
-    expect(screen.queryByText(/not offered yet/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Resend" })).toBeNull();
   });
 });
 

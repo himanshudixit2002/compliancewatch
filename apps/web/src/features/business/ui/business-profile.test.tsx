@@ -34,6 +34,7 @@ const FORM: RegistrationSection = {
   idempotencyInput: <input type="hidden" name="idempotency_key" value={KEY} />,
   fields: REGISTRATION_FIELDS,
   againHref: "/b/x/profile",
+  billingHref: "/settings/billing",
 };
 
 describe("BusinessProfile", () => {

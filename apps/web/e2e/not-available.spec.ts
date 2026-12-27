@@ -1,21 +1,7 @@
-import { SCREENS, hrefFor, routeParams } from "../src/shared/config/screens.ts";
-import { ADMIN, ANALYST, OWNER, expect, personaFor, test } from "./fixtures";
+import { ADMIN, ANALYST, OWNER, expect, test } from "./fixtures";
 
-/**
- * A tenant page with parameters that is not built yet, while the registry still has one. The
- * catch-all serves it with "example" for each parameter. Picked from the registry so the spec
- * does not break each time a backend lands and the screen moves on.
- */
-const UNBUILT_TENANT_PAGE_WITH_PARAMETERS = SCREENS.find(
-  (screen) =>
-    screen.kind === "page" &&
-    (screen.section === "owner" || screen.section === "ca") &&
-    screen.status !== "live" &&
-    routeParams(screen.route).length > 0,
-);
-
-test.describe("not available yet", () => {
-  test("an admin tool shows its awaited routes, owner and breadcrumbs", async ({
+test.describe("live tools and 404 boundaries", () => {
+  test("an admin tool renders its live page and breadcrumbs", async ({
     page,
     signIn,
     checkA11y,
@@ -23,37 +9,11 @@ test.describe("not available yet", () => {
     await signIn(ANALYST);
     await page.goto("/admin/error-reports");
     await expect(page.getByRole("heading", { level: 1, name: "Error reports" })).toBeVisible();
-    await expect(page.getByText("GET /v1/rulebook/error-reports")).toBeVisible();
-    await expect(page.getByText("services track (WP24)").first()).toBeVisible();
     const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(crumbs.getByRole("link", { name: "Internal tools" })).toHaveAttribute(
       "href",
       "/admin",
     );
-    await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute(
-      "href",
-      "/admin",
-    );
-    await checkA11y();
-  });
-
-  test("a tenant screen with parameters resolves through the catch-all", async ({
-    page,
-    signIn,
-    checkA11y,
-  }) => {
-    const screen = UNBUILT_TENANT_PAGE_WITH_PARAMETERS;
-    test.skip(screen === undefined, "every tenant page with parameters is built");
-    if (screen === undefined) return;
-    await signIn(personaFor(screen) ?? OWNER);
-    const params = Object.fromEntries(routeParams(screen.route).map((name) => [name, "example"]));
-    await page.goto(hrefFor(screen, params));
-    await expect(page.getByRole("heading", { level: 1, name: screen.title })).toBeVisible();
-    const route = screen.awaits[0] ?? screen.uses[0];
-    if (route !== undefined) {
-      await expect(page.getByText(`${route.method} ${route.path}`).first()).toBeVisible();
-    }
-    await expect(page.getByRole("link", { name: "Back", exact: true })).toBeVisible();
     await checkA11y();
   });
 
@@ -69,36 +29,19 @@ test.describe("not available yet", () => {
     ).toBeVisible();
   });
 
-  test("a planned tool says no backend exists and shows its note", async ({ page, signIn }) => {
-    // Backfill is an admin-only tool: an analyst gets a 404 there.
+  test("backfill is live for admins", async ({ page, signIn }) => {
     await signIn(ADMIN);
     await page.goto("/admin/backfill");
     await expect(
       page.getByRole("heading", { level: 1, name: "Backfill and replay" }),
     ).toBeVisible();
-    await expect(page.getByText("POST /v1/pipeline/backfills")).toBeVisible();
-    await expect(page.getByText("not scheduled", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText(/make backfill/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Queue backfill" })).toBeVisible();
   });
 
-  test("a ready tool says its backend is on main and lists what it will use", async ({
-    page,
-    checkA11y,
-    signIn,
-  }) => {
-    // The audit trail waits for identity's audit route, which is on main.
+  test("audit trail is live for admins", async ({ page, checkA11y, signIn }) => {
     await signIn(ADMIN);
     await page.goto("/admin/audit");
     await expect(page.getByRole("heading", { level: 1, name: "Audit trail" })).toBeVisible();
-    await expect(page.getByText("Not available yet")).toBeVisible();
-    await expect(
-      page.getByText(
-        "The backend for this screen is on main. The screen itself has not been built yet.",
-      ),
-    ).toBeVisible();
-    await expect(page.getByText("GET /v1/identity/audit", { exact: true })).toBeVisible();
-    await expect(page.getByText("services track (WP17)").first()).toBeVisible();
-    await expect(page.getByText("This screen waits for:")).toHaveCount(0);
     await checkA11y();
   });
 

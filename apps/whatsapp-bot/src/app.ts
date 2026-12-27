@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import type { Deps } from "./conversation.ts";
 import { handleInbound } from "./conversation.ts";
@@ -5,6 +6,15 @@ import type { ReceiptsClient } from "./receipts.ts";
 import { isEmpty, receiptsOf } from "./receipts.ts";
 import { verifySignature } from "./signature.ts";
 import { parseWebhook } from "./webhook.ts";
+
+const MAX_WEBHOOK_BYTES = 1_048_576;
+const MAX_SEEN_IDS = 10_000;
+
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  return ab.length === bb.length && timingSafeEqual(ab, bb);
+}
 
 export interface AppConfig {
   readonly verifyToken: string;
@@ -24,6 +34,7 @@ export interface AppConfig {
  */
 export function createApp(config: AppConfig, deps: Deps, receipts?: ReceiptsClient): Hono {
   const app = new Hono();
+  const seenMessageIds = new Set<string>();
 
   app.get("/health", (c) => c.json({ status: "ok", service: "whatsapp-bot" }));
 
@@ -35,8 +46,9 @@ export function createApp(config: AppConfig, deps: Deps, receipts?: ReceiptsClie
     if (
       mode === "subscribe" &&
       challenge !== undefined &&
+      token !== undefined &&
       config.verifyToken !== "" &&
-      token === config.verifyToken
+      safeEqual(token, config.verifyToken)
     ) {
       return c.text(challenge, 200);
     }
@@ -45,7 +57,14 @@ export function createApp(config: AppConfig, deps: Deps, receipts?: ReceiptsClie
 
   // Inbound messages and status updates. The signature is checked on the raw body before parsing.
   app.post("/webhook", async (c) => {
+    const lengthHeader = Number(c.req.header("content-length") ?? "0");
+    if (Number.isFinite(lengthHeader) && lengthHeader > MAX_WEBHOOK_BYTES) {
+      return c.json({ error: "payload too large" }, 413);
+    }
     const raw = await c.req.text();
+    if (Buffer.byteLength(raw, "utf8") > MAX_WEBHOOK_BYTES) {
+      return c.json({ error: "payload too large" }, 413);
+    }
     const signature = c.req.header("x-hub-signature-256");
     if (config.requireSignature && !verifySignature(raw, signature, config.appSecret)) {
       return c.json({ error: "invalid signature" }, 401);
@@ -68,9 +87,22 @@ export function createApp(config: AppConfig, deps: Deps, receipts?: ReceiptsClie
         return c.json({ error: "forwarding to notification failed" }, 500);
       }
     }
+    const log = deps.log ?? console.error;
     const handled = [];
     for (const message of parsed.messages) {
-      handled.push(await handleInbound(message, deps));
+      if (message.id !== "" && seenMessageIds.has(message.id)) continue;
+      try {
+        handled.push(await handleInbound(message, deps));
+        if (message.id !== "") {
+          seenMessageIds.add(message.id);
+          if (seenMessageIds.size > MAX_SEEN_IDS) {
+            const oldest = seenMessageIds.values().next().value;
+            if (oldest !== undefined) seenMessageIds.delete(oldest);
+          }
+        }
+      } catch (error) {
+        log(`whatsapp-bot: failed to handle inbound message ${message.id}: ${String(error)}`);
+      }
     }
     // Meta retries on anything but a 2xx; the reply is best effort and never blocks the ack.
     return c.json(

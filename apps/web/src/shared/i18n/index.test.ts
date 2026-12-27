@@ -162,7 +162,8 @@ describe("t", () => {
     const hi = createTranslatorFrom({ "common.back": "Wapas" });
     expect(hi("common.back")).toBe("Wapas");
     expect(hi("common.home")).toBe(en["common.home"]);
-    expect(createTranslator("hi")("common.home")).toBe(en["common.home"]);
+    expect(createTranslator("hi")("common.home")).toBe("होम");
+    expect(createTranslator("hi")("sitemap.intro")).toBe(en["sitemap.intro"]);
     expect(createTranslator("en")("common.home")).toBe(en["common.home"]);
   });
 

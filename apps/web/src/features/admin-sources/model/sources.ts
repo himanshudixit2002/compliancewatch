@@ -6,7 +6,6 @@ import type {
   PipelineSource,
   SourceStatus,
 } from "@/entities/pipeline/types";
-import { screenById } from "@/shared/config/screens";
 import { t, type MessageKey } from "@/shared/i18n";
 import { LOCALE, formatDate, formatDateTime } from "@/shared/lib/dates";
 import { humanise } from "@/shared/lib/humanise";
@@ -273,20 +272,4 @@ export interface SourcesView {
 /** The list sorted as the pipeline lists it (by key), with its counts and the crawl's state. */
 export function sourcesView(sources: readonly PipelineSource[], crawl: CrawlState): SourcesView {
   return { rows: sources.map(sourceRow), counts: sourceCounts(sources), crawl };
-}
-
-/** Why the page offers no way to add a source: its registry entry, in the registry's words. */
-export interface AddSourceNote {
-  title: string;
-  notes: string;
-  routes: readonly string[];
-}
-
-export function addSourceNote(): AddSourceNote {
-  const entry = screenById("admin.sources.add");
-  return {
-    title: entry.title,
-    notes: entry.notes ?? "",
-    routes: entry.uses.map((route) => `${route.method} ${route.path}`),
-  };
 }

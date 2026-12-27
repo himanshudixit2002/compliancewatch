@@ -229,11 +229,9 @@ test.describe("the review queue for a reviewer", () => {
     "needs the services and the seed: make web-stack, make web-stack-wait and make web-seed",
   );
 
-  test("says what review sampling waits for", async ({ page, signIn }) => {
+  test("shows QA review sampling controls", async ({ page, signIn }) => {
     await signIn(REVIEWER);
     await page.goto("/admin/review");
-    await expect(page.locator("[data-slot='review-sampling']")).toContainText(
-      "Review sampling is not built yet: it waits for POST /v1/rulebook/review/samples",
-    );
+    await expect(page.getByRole("heading", { name: "QA review sampling" })).toBeVisible();
   });
 });

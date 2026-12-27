@@ -19,13 +19,16 @@ import {
   changedMeanwhile,
   changedMeanwhileText,
   changedText,
+  parseNewSource,
   parseSettings,
   reasonOf,
 } from "./model/source";
 import { plainRefusal } from "./refusals";
 import {
+  ADD_SOURCE_FIELDS,
   FETCH_FIELDS,
   SETTINGS_FIELDS,
+  type AddSourceResult,
   type FetchResult,
   type SettingsResult,
 } from "./ui/source-shared";
@@ -135,4 +138,44 @@ export async function fetchSource(
     workflow: result.value.workflowId,
   });
   return actionSuccess({ message }, message);
+}
+
+/** Adds a new source to the pipeline registry, with the admin's reason kept in the audit log. */
+export async function addSource(
+  _state: ActionState<AddSourceResult>,
+  formData: FormData,
+): Promise<ActionState<AddSourceResult>> {
+  const session = await requireScreenSession(LIST);
+  if (!can(session, "admin.sources.write")) return adminOnly();
+  const parsed = parseNewSource(formData);
+  if (!parsed.ok) return fieldFailure(parsed.fieldErrors);
+  const result = await pipelineWrites({ session }, "admin.sources.write").addSource(
+    parsed.source,
+    parsed.reason,
+  );
+  if (!result.ok) {
+    const state = plainRefusal<AddSourceResult>(result.error);
+    if (isProblemOf(result.error.problem, "pipeline-source-exists") && state.status === "error") {
+      return {
+        ...state,
+        fieldErrors: {
+          ...state.fieldErrors,
+          [ADD_SOURCE_FIELDS.key]: [t("adminSources.add.errorExists")],
+        },
+      };
+    }
+    if (isProblemOf(result.error.problem, "pipeline-source-invalid") && state.status === "error") {
+      return {
+        ...state,
+        fieldErrors: {
+          ...state.fieldErrors,
+          [ADD_SOURCE_FIELDS.parameters]: [t("adminSources.refusal.invalidField")],
+        },
+      };
+    }
+    return state;
+  }
+  refresh(result.value.key);
+  const message = t("adminSources.add.saved", { key: result.value.key });
+  return actionSuccess({ message, key: result.value.key }, message);
 }

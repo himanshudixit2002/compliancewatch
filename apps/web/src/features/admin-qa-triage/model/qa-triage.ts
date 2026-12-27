@@ -3,8 +3,8 @@ import { t, type MessageKey } from "@/shared/i18n";
 
 /**
  * The Q&A triage queue: questions the answering service did not cover and answers people marked
- * as unhelpful, waiting for an analyst. `GET /v1/eval/triage` has no committed spec yet, so these
- * are plain types; instants are ISO strings and the views format them in IST.
+ * as unhelpful, waiting for an analyst. Backed by `GET /v1/eval/triage`; instants are ISO strings
+ * and the views format them in IST.
  */
 
 /** Why a question reached triage. */

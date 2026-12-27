@@ -156,6 +156,7 @@ export class IdentityTokenSource implements BearerSource {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ client_id: this.clientId, client_secret: this.clientSecret }),
+        signal: AbortSignal.timeout(10_000),
       });
     } catch (error) {
       throw new Error(`identity token: identity unreachable for client ${this.clientId}`, {
@@ -226,6 +227,7 @@ export interface RequestParts {
   readonly method?: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string;
+  readonly signal?: AbortSignal;
 }
 
 function withBearer(init: RequestParts | undefined, token: string): RequestInit {

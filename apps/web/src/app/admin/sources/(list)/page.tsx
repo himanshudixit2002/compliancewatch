@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SourcesError, SourcesView, addSourceNote, getSourcesPage } from "@/features/admin-sources";
+import { SourcesError, SourcesView, addSource, getSourcesPage } from "@/features/admin-sources";
 import { requireScreenSession } from "@/server/dal";
 import { breadcrumbsFor } from "@/shared/config/nav";
 import { can } from "@/shared/config/permissions";
@@ -21,7 +21,7 @@ export default async function SourcesPage() {
       title={SCREEN.title}
       crumbs={crumbs}
       view={page.value}
-      addNote={can(session, "admin.sources.write") ? addSourceNote() : null}
+      addAction={can(session, "admin.sources.write") ? addSource : null}
     />
   );
 }

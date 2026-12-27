@@ -54,7 +54,15 @@ export function parseWebhook(payload: unknown): ParsedWebhook {
       const phoneNumberId = str(metadata.phone_number_id);
       for (const message of Array.isArray(value.messages) ? value.messages : []) {
         if (!isObject(message)) continue;
-        const text = isObject(message.text) ? str(message.text.body) : "";
+        const text =
+          (isObject(message.text) ? str(message.text.body) : "") ||
+          (isObject(message.button) ? str(message.button.text) : "") ||
+          (isObject(message.interactive) && isObject(message.interactive.button_reply)
+            ? str(message.interactive.button_reply.title)
+            : "") ||
+          (isObject(message.interactive) && isObject(message.interactive.list_reply)
+            ? str(message.interactive.list_reply.title)
+            : "");
         messages.push({
           id: str(message.id),
           from: str(message.from),

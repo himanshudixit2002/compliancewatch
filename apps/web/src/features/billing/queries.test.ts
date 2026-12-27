@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClientPrincipal } from "@/server/api/services";
 import { resetEnvCache } from "@/server/env";
-import { PLAN_DTOS } from "@/test/billing-fixture";
+import { PLAN_DTOS, entitlementsDto } from "@/test/billing-fixture";
 import { fakeFetch } from "@/test/fake-fetch";
 import { getBillingPage } from "./queries";
 
@@ -19,17 +19,41 @@ afterEach(() => {
 });
 
 describe("getBillingPage", () => {
-  it("reads the plans into their views, or passes a failure on", async () => {
+  it("reads the plans and usage into their views, or passes a plans failure on", async () => {
     const page = await getBillingPage(owner, {
-      fetchImpl: fakeFetch([{ path: "/v1/identity/billing/plans", body: PLAN_DTOS }]).fetchImpl,
+      fetchImpl: fakeFetch([
+        { path: "/v1/identity/billing/plans", body: PLAN_DTOS },
+        { path: "/v1/identity/entitlements", body: entitlementsDto() },
+        { path: "/v1/identity/users", body: { items: [{ status: "active" }], next_cursor: null } },
+        {
+          path: "/v1/businesses",
+          body: { items: [{ gstins: ["27ABCDE1234F1Z5"] }], next_cursor: null },
+        },
+      ]).fetchImpl,
     });
     expect(page.ok && page.value.plans.map((plan) => plan.price)).toEqual([
       "Rs 1,499.00",
       "Rs 0.00",
     ]);
+    expect(page.ok && page.value.usage.seats?.text).toBe("1 of 3");
+    expect(page.ok && page.value.usage.registrations?.text).toBe("1 of 2");
+    expect(page.ok && page.value.usage.unavailable).toEqual([]);
+
+    const degraded = await getBillingPage(owner, {
+      fetchImpl: fakeFetch([
+        { path: "/v1/identity/billing/plans", body: PLAN_DTOS },
+        { path: "/v1/identity/entitlements", status: 503, problem: {} },
+        { path: "/v1/identity/users", status: 503, problem: {} },
+      ]).fetchImpl,
+    });
+    expect(degraded.ok && degraded.value.usage.unavailable).toHaveLength(2);
+
     const failed = await getBillingPage(owner, {
-      fetchImpl: fakeFetch([{ path: "/v1/identity/billing/plans", status: 503, problem: {} }])
-        .fetchImpl,
+      fetchImpl: fakeFetch([
+        { path: "/v1/identity/billing/plans", status: 503, problem: {} },
+        { path: "/v1/identity/entitlements", status: 503, problem: {} },
+        { path: "/v1/identity/users", status: 503, problem: {} },
+      ]).fetchImpl,
     });
     expect(failed.ok).toBe(false);
   });

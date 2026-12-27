@@ -1,6 +1,5 @@
-export { editSource, fetchSource } from "./actions";
+export { addSource, editSource, fetchSource } from "./actions";
 export { readCursor } from "./model/source";
-export { addSourceNote } from "./model/sources";
 export { getSourcePage, getSourcesPage } from "./queries";
 export type { SourcePage } from "./queries";
 export { SourceView } from "./ui/source-view";

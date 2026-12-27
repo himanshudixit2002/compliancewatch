@@ -42,6 +42,8 @@ export type RegistrationSection =
       fields: { businessId: string; gstin: string; name: string };
       /** This page again, loaded afresh for another GSTIN. */
       againHref: string;
+      /** The billing page, for a plan-limit refusal; null where the role has none. */
+      billingHref: string | null;
     }
   | { status: "consent-first"; consentHref: string };
 
@@ -93,6 +95,7 @@ function AddRegistration({
           idempotencyInput={section.idempotencyInput}
           fields={section.fields}
           againHref={section.againHref}
+          billingHref={section.billingHref}
         />
       ) : (
         <Banner

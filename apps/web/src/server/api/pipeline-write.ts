@@ -3,6 +3,7 @@ import "server-only";
 import type { pipeline } from "@compliancewatch/contracts/openapi";
 import {
   fetchStartedFromDto,
+  newSourceToDto,
   requeuedFromDto,
   retryAcceptedFromDto,
   sourceEditToDto,
@@ -15,6 +16,7 @@ import {
 import type {
   DocumentType,
   FetchStarted,
+  NewSource,
   PipelineSource,
   PipelineTask,
   Requeued,
@@ -156,6 +158,7 @@ export type TaskResolution = { transcript: Transcript } | { triage: TriageDecisi
 
 /** The pipeline writes the admin tools send, each with the admin's reason. */
 export interface PipelineWritePort {
+  addSource(input: NewSource, reason: string): Promise<Result<PipelineSource>>;
   editSource(key: string, edit: SourceEdit, reason: string): Promise<Result<PipelineSource>>;
   fetchSource(key: string, reason: string): Promise<Result<FetchStarted>>;
   /** `headers` carries the Idempotency-Key the form was rendered with. */
@@ -182,6 +185,15 @@ export class PipelineWriteGateway implements PipelineWritePort {
   constructor(client: PipelineClient, actorId: string) {
     this.client = client;
     this.actorId = actorId;
+  }
+
+  async addSource(input: NewSource, reason: string): Promise<Result<PipelineSource>> {
+    const result = await call(
+      this.client.POST("/v1/pipeline/sources", {
+        body: newSourceToDto(input, this.actorId, reason),
+      }),
+    );
+    return explained(mapBody(result, sourceFromDto));
   }
 
   async editSource(key: string, edit: SourceEdit, reason: string): Promise<Result<PipelineSource>> {
@@ -278,6 +290,10 @@ export class RefusedPipelineWrites implements PipelineWritePort {
 
   constructor(error: ApiError) {
     this.error = error;
+  }
+
+  async addSource(): Promise<Result<PipelineSource>> {
+    return err(this.error);
   }
 
   async editSource(): Promise<Result<PipelineSource>> {

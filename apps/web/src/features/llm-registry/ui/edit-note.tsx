@@ -11,6 +11,7 @@ export interface EditNoteProps {
  * routes it waits for and who delivers them, so the page says it in the registry's words.
  */
 export function EditNote({ note }: EditNoteProps) {
+  if (note.waitingFor.length === 0) return null;
   return (
     <Banner tone="info" title={t("llm.editTitle", { title: note.title })} data-slot="edit-note">
       <p>{t("llm.editBody")}</p>

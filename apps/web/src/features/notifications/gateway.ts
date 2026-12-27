@@ -12,6 +12,7 @@ import type {
   NotificationRecord,
 } from "@/entities/notification/types";
 import { call } from "@/server/api/client";
+import { callIdempotent, type Replayable } from "@/server/api/idempotency";
 import {
   notificationClient,
   profileClient,
@@ -20,9 +21,16 @@ import {
   type ProfileClient,
 } from "@/server/api/services";
 import { cachedRead, tags, uncachedRead } from "@/server/cache";
-import { mapBody, type Result } from "@/server/result";
+import { mapBody, mapResult, type Result } from "@/server/result";
 import type { BusinessRef } from "./model/history";
-import type { BusinessNamePort, NotificationHistoryPort, TemplatesPort } from "./ports";
+import type {
+  BusinessNamePort,
+  NotificationHistoryPort,
+  ResendInput,
+  ResendPort,
+  TemplatesPort,
+  WriteHeaders,
+} from "./ports";
 
 /**
  * The notification history over the typed notification client, and the business it is about over
@@ -31,14 +39,43 @@ import type { BusinessNamePort, NotificationHistoryPort, TemplatesPort } from ".
  * delivery moves on.
  */
 export class NotificationsGateway
-  implements NotificationHistoryPort, BusinessNamePort, TemplatesPort
+  implements NotificationHistoryPort, BusinessNamePort, TemplatesPort, ResendPort
 {
   private readonly notification: NotificationClient;
+  private readonly resender: NotificationClient;
   private readonly profile: ProfileClient;
 
   constructor(ctx: ClientContext) {
     this.notification = notificationClient(ctx);
+    // The resend names the tenant in x-tenant-id beside the admin's bearer: the hardened route
+    // reads both (an internal admin names any tenant), where the reads take the header alone.
+    this.resender = notificationClient({ ...ctx, bearerWithOverride: true });
     this.profile = profileClient(ctx);
+  }
+
+  async resend(
+    notificationId: string,
+    input: ResendInput,
+    headers: WriteHeaders,
+  ): Promise<Result<Replayable<NotificationRecord>>> {
+    const result = await callIdempotent(
+      this.resender.POST("/v1/notification/notifications/{notification_id}/resend", {
+        params: {
+          path: { notification_id: notificationId },
+          header: headers as { "Idempotency-Key": string },
+        },
+        body: {
+          reason: input.reason,
+          ...(input.recipient === undefined ? {} : { recipient: input.recipient }),
+        },
+      }),
+    );
+    if (!result.ok) return result;
+    const { replayed } = result.value;
+    return mapBody(
+      mapResult(result, (answer) => answer.value),
+      (value) => ({ value: notificationFromDto(value), replayed }),
+    );
   }
 
   async page(

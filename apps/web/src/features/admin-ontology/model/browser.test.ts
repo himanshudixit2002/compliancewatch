@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { attributeOf } from "@/entities/ontology/mappers";
 import type { OntologyAttribute } from "@/entities/ontology/types";
 import { ontologyFixture } from "@/test/ontology-fixture";
-import { exampleText, ontologyBrowserView, rangeText, usageNote } from "./browser";
+import {
+  attributeUsageView,
+  exampleText,
+  extractSpecAttributes,
+  ontologyBrowserView,
+  rangeText,
+} from "./browser";
 
 const ONTOLOGY = ontologyFixture();
 
@@ -110,17 +116,34 @@ describe("exampleText", () => {
   });
 });
 
-describe("usageNote", () => {
-  it("names the registry entry that waits for the counts and the route it waits for", () => {
-    expect(usageNote()).toEqual({
-      title: "Attribute usage",
-      waitingFor: [
-        {
-          method: "GET",
-          path: "/v1/profile/admin/attribute-usage",
-          owner: "services track (WP30)",
-        },
+describe("attributeUsageView", () => {
+  it("counts profile states and published rule references per attribute key", () => {
+    expect(
+      extractSpecAttributes({
+        all: [
+          { attribute: "state_codes", op: "in", value: ["MH"] },
+          { not: { field: "example_flag", op: "eq", value: true } },
+        ],
+      }).sort(),
+    ).toEqual(["example_flag", "state_codes"]);
+
+    const view = attributeUsageView(
+      [
+        { key: "state_codes", state: "known", count: 4 },
+        { key: "state_codes", state: "unsure", count: 1 },
+        { key: "state_codes", state: "not_applicable", count: 2 },
       ],
+      [{ ruleKey: "example_rule", specification: { attribute: "state_codes" } }],
+    );
+    expect(view.unavailable).toEqual([]);
+    expect(view.byKey.state_codes).toEqual({
+      known: 4,
+      unsure: 1,
+      notApplicable: 2,
+      ruleKeys: ["example_rule"],
     });
+
+    const missing = attributeUsageView(null, null);
+    expect(missing.unavailable).toHaveLength(2);
   });
 });

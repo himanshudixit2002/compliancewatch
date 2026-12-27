@@ -20,14 +20,17 @@ import { t } from "@/shared/i18n";
 import { Breadcrumbs } from "@/shared/ui/breadcrumbs";
 import { RefreshButton } from "@/shared/ui/refresh-button";
 import { StatCard } from "@/shared/ui/stat-card";
-import type { AddSourceNote, CrawlState, SourcesView as SourcesViewModel } from "../model/sources";
+import type { WriteAction } from "@/shared/ui/write-outcome";
+import type { CrawlState, SourcesView as SourcesViewModel } from "../model/sources";
+import { AddSourceDialog } from "./add-source-dialog";
+import type { AddSourceResult } from "./source-shared";
 
 export interface SourcesViewProps {
   title: string;
   crumbs: readonly Crumb[];
   view: SourcesViewModel;
-  /** Shown to an admin: why the page offers no way to add a source yet. */
-  addNote: AddSourceNote | null;
+  /** Present for an admin: adds a source to the pipeline registry. */
+  addAction: WriteAction<AddSourceResult> | null;
 }
 
 /**
@@ -80,7 +83,7 @@ export function CrawlBanner({ crawl }: { crawl: CrawlState }) {
  * cadence and freshness, its last listing and latest run, its watermark and last error. Above the
  * list, the crawl switch and a count of the sources that need a look.
  */
-export function SourcesView({ title, crumbs, view, addNote }: SourcesViewProps) {
+export function SourcesView({ title, crumbs, view, addAction }: SourcesViewProps) {
   const { rows, counts } = view;
   return (
     <div data-slot="admin-sources" className="flex max-w-7xl flex-col gap-6">
@@ -88,7 +91,12 @@ export function SourcesView({ title, crumbs, view, addNote }: SourcesViewProps) 
         title={title}
         description={t("adminSources.intro")}
         breadcrumbs={<Breadcrumbs crumbs={crumbs} />}
-        actions={<RefreshButton />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {addAction === null ? null : <AddSourceDialog action={addAction} />}
+            <RefreshButton />
+          </div>
+        }
       />
       <CrawlBanner crawl={view.crawl} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-slot="source-counts">
@@ -219,22 +227,6 @@ export function SourcesView({ title, crumbs, view, addNote }: SourcesViewProps) 
             ))}
           </TableBody>
         </Table>
-      )}
-      {addNote === null ? null : (
-        <Banner
-          tone="neutral"
-          title={t("adminSources.addNote.title", { title: addNote.title })}
-          data-slot="add-source-note"
-        >
-          <p>{addNote.notes}</p>
-          <ul className="mt-1 flex flex-col gap-0.5">
-            {addNote.routes.map((route) => (
-              <li key={route}>
-                <code className="font-mono text-xs">{route}</code>
-              </li>
-            ))}
-          </ul>
-        </Banner>
       )}
     </div>
   );

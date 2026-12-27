@@ -27,6 +27,26 @@ export const SETTINGS_RENDERED_FIELDS = {
 
 export const FETCH_FIELDS = { reason: "reason" } as const;
 
+export const ADD_SOURCE_FIELDS = {
+  key: "key",
+  name: "name",
+  adapterType: "adapter_type",
+  cadence: "cadence_seconds",
+  enabled: "enabled",
+  paused: "paused",
+  parameters: "parameters",
+  reason: "reason",
+} as const;
+
+export const ADAPTER_TYPES = ["cbic", "gstcouncil", "gstn", "mahagst", "upload"] as const;
+
+export const DEFAULT_NEW_CADENCE_SECONDS = 3600;
+
+export interface AddSourceResult {
+  message: string;
+  key: string;
+}
+
 /** The fewest characters of a reason, once trimmed: the pipeline's rule for every write. */
 export const REASON_MIN_LENGTH = 10;
 

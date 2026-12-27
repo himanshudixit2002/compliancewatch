@@ -53,6 +53,7 @@ export default async function BusinessProfilePage({ params }: Props) {
       { attributes: `${attributes}?node=${id}`, snapshot: `${snapshot}?node=${id}` },
     ]),
   );
+  const billing = screenById("owner.settings.billing");
   const registration: RegistrationSection | null = !edits
     ? null
     : consents?.ok === true && !consents.value
@@ -63,6 +64,10 @@ export default async function BusinessProfilePage({ params }: Props) {
           idempotencyInput: <IdempotencyKeyInput />,
           fields: REGISTRATION_FIELDS,
           againHref: hrefFor(SCREEN, { businessId }),
+          // A plan-limit refusal links to billing, where the plan and its use are shown.
+          billingHref: isVisibleTo(billing, session.roles, session.tenantKind)
+            ? hrefFor(billing)
+            : null,
         };
   const addsBusiness = screenById("owner.onboarding.business");
   return (

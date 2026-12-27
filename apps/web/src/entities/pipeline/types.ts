@@ -12,6 +12,7 @@ import { membersOf } from "@/shared/lib/union";
 type Schemas = pipeline.components["schemas"];
 
 export type SourceDto = Schemas["SourceOut"];
+export type SourceInDto = Schemas["SourceIn"];
 export type SourcesDto = Schemas["SourcesOut"];
 export type SourceEditDto = Schemas["SourceEditIn"];
 export type CrawlRunDto = Schemas["CrawlRunOut"];
@@ -312,6 +313,17 @@ export interface OutboxEvent {
 export interface Page<T> {
   items: readonly T[];
   nextCursor: string | null;
+}
+
+/** What an admin submits to create a source. */
+export interface NewSource {
+  key: string;
+  name: string;
+  adapterType: string;
+  cadenceSeconds: number;
+  enabled: boolean;
+  paused: boolean;
+  parameters: Readonly<Record<string, unknown>>;
 }
 
 /** What an admin changes on a source; a field left out stays. */

@@ -38,7 +38,22 @@ describe("generated screen docs", () => {
     expect(rolesCell(sitemap)).toBe("public");
     expect(waitsForCell(sitemap)).toBe("");
     const tenants = screenById("admin.tenants");
-    expect(waitsForCell(tenants)).toBe("`GET /v1/identity/admin/tenants` (services track, WP30)");
+    const awaitedTenants: Screen = {
+      ...tenants,
+      awaits: [
+        {
+          service: "identity",
+          method: "GET",
+          path: "/v1/identity/admin/tenants",
+          owner: "plan-a",
+          ref: "WP30",
+        },
+      ],
+    };
+    expect(waitsForCell(tenants)).toBe("");
+    expect(waitsForCell(awaitedTenants)).toBe(
+      "`GET /v1/identity/admin/tenants` (services track, WP30)",
+    );
     expect(waitsForCell(screenById("admin.review.stats"))).toBe("");
     const unconfirmed: Screen = {
       ...tenants,
@@ -57,9 +72,11 @@ describe("generated screen docs", () => {
     );
     const flagged: Screen = { ...sitemap, roles: ["owner", "staff"], flag: "web.qa_enabled" };
     expect(rolesCell(flagged)).toBe("owner, staff; flag `web.qa_enabled`");
-    const withFile = SCREENS.find((screen) => (screen.awaitsFiles ?? []).length > 0);
-    expect(withFile).toBeDefined();
-    if (withFile !== undefined) expect(waitsForCell(withFile)).toContain("`file ");
+    const withFile: Screen = {
+      ...sitemap,
+      awaitsFiles: [{ path: "packages/example/registry.json", owner: "plan-a", ref: "WP12" }],
+    };
+    expect(waitsForCell(withFile)).toContain("`file ");
   });
 });
 
@@ -111,7 +128,20 @@ describe("awaits audit", () => {
   });
 
   it("keeps a hardened route listed until a spec requires its header", () => {
-    const resend = screenById("admin.notification.resend");
+    const resend: Screen = {
+      ...screenById("admin.notification.resend"),
+      status: "ready",
+      awaits: [
+        {
+          service: "notification",
+          method: "POST",
+          path: "/v1/notification/notifications/{notification_id}/resend",
+          header: "Idempotency-Key",
+          owner: "plan-a",
+          ref: "WP30",
+        },
+      ],
+    };
     expect(waitsForCell(resend)).toBe(
       "`POST /v1/notification/notifications/{notification_id}/resend` with `Idempotency-Key` (services track, WP30)",
     );
@@ -120,8 +150,6 @@ describe("awaits audit", () => {
     if (route === undefined) return;
     const committed = committedRoutes();
     expect(committed.has(routeKey(route))).toBe(true);
-    // The committed spec requires the header now (the hardened resend), so the audit lists
-    // nothing for it; before it did, the route stayed listed with the header it waited for.
     expect(auditAwaits([resend], committed)).toEqual([]);
     const hardened = requiredHeaderKey(route, "Idempotency-Key");
     expect(committed.has(hardened)).toBe(true);
@@ -145,9 +173,13 @@ describe("awaits audit", () => {
 
   it("drops a route once it is committed", () => {
     const tenants = screenById("admin.tenants");
-    const route = tenants.awaits[0];
-    expect(route).toBeDefined();
-    if (route === undefined) return;
+    const route = {
+      service: "identity" as const,
+      method: "GET" as const,
+      path: "/v1/identity/admin/tenants",
+      owner: "plan-a" as const,
+      ref: "WP30",
+    };
     const rows = auditAwaits([{ ...tenants, awaits: [route] }], new Set([routeKey(route)]));
     expect(rows).toEqual([]);
     // A path the design named before its spec was committed is marked as unconfirmed.
@@ -163,18 +195,16 @@ describe("awaits audit", () => {
   });
 
   it("lists the ready entries as ready with what they will use", () => {
-    const ready = readyEntries();
-    expect(ready.map((row) => row.screenId)).toContain("admin.evals.run");
-    expect(ready.find((row) => row.screenId === "admin.evals.run")?.items).toEqual([
-      "GET /v1/eval/runs/{run_id}",
-    ]);
+    expect(readyEntries()).toEqual([]);
     const run = screenById("admin.evals.run");
     const withFile: Screen = {
       ...run,
+      status: "ready",
       awaitsFiles: [{ path: "packages/example/registry.json", owner: "plan-a", ref: "WP12" }],
     };
     const withAwait: Screen = {
       ...run,
+      status: "ready",
       uses: [{ service: "profile", method: "GET", path: "/v1/ontology" }],
       awaits: [{ service: "profile", method: "GET", path: "/v1/ontology", owner: "plan-a" }],
     };

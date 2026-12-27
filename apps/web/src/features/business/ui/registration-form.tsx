@@ -37,6 +37,13 @@ export interface RegistrationFormProps {
   fields: { businessId: string; gstin: string; name: string };
   /** The profile page again, for another GSTIN: loaded afresh, so with a new key. */
   againHref: string;
+  /** The billing page, linked from a plan-limit refusal; null where the role has none. */
+  billingHref?: string | null;
+}
+
+/** True when the problem is profile's 402: the plan has no registration left. */
+function isPlanLimit(problemType: string | undefined): boolean {
+  return problemType?.endsWith(":profile-plan-limit-reached") ?? false;
 }
 
 interface Attempt {
@@ -68,6 +75,7 @@ export function RegistrationForm({
   idempotencyInput,
   fields,
   againHref,
+  billingHref = null,
 }: RegistrationFormProps) {
   const id = useId();
   const [attempt, formAction, pending] = useActionState(
@@ -142,6 +150,17 @@ export function RegistrationForm({
             detail={problem.detail}
             correlationId={problem.correlationId || undefined}
           />
+        ) : null}
+        {problem && isPlanLimit(problem.type) && billingHref !== null ? (
+          <p className="text-sm">
+            <Link
+              href={billingHref as Route}
+              data-slot="plan-limit-billing"
+              className="text-primary underline"
+            >
+              {t("registration.planLimitBilling")}
+            </Link>
+          </p>
         ) : null}
         {formErrors.map((message) => (
           <Banner key={message} tone="danger" title={t("registration.refused")}>

@@ -2,6 +2,7 @@ import "server-only";
 
 import type {
   applicabilityEngine,
+  eval as evalService,
   identity,
   llmGateway,
   notification,
@@ -69,6 +70,7 @@ export type LlmGatewayClient = Client<llmGateway.paths>;
 export type ObligationClient = Client<obligation.paths>;
 export type QaClient = Client<qa.paths>;
 export type ApplicabilityEngineClient = Client<applicabilityEngine.paths>;
+export type EvalClient = Client<evalService.paths>;
 export type RulebookClient = Client<rulebook.paths>;
 export type PipelineClient = Client<pipeline.paths>;
 
@@ -172,6 +174,11 @@ export function applicabilityEngineAdminClient(
   return createServiceClient<applicabilityEngine.paths>(
     optionsFor("applicability-engine", ctx, authHeaders({ session: ctx.session ?? null })),
   );
+}
+
+/** The eval service holds platform evaluation runs, triage, costs and quality summaries. */
+export function evalClient(ctx: ClientContext): EvalClient {
+  return createServiceClient<evalService.paths>(optionsFor("eval", ctx, sessionHeaders(ctx)));
 }
 
 /** The rulebook holds regulatory records shared by every tenant: reads carry no tenant header. */

@@ -1,29 +1,34 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { Banner, Button, Field, Input, PageHeader } from "@compliancewatch/ui";
+import { Button, Field, Input, PageHeader } from "@compliancewatch/ui";
 import type { Crumb } from "@/shared/config/nav";
 import { t } from "@/shared/i18n";
 import { Breadcrumbs } from "@/shared/ui/breadcrumbs";
+import type { WriteAction } from "@/shared/ui/write-outcome";
 import type { AdminNotificationView as AdminNotificationViewModel } from "../model/history";
 import { LOOKUP_FIELDS } from "../model/lookup";
 import { NotificationDetail } from "./notification-detail";
+import { ResendDialog } from "./resend-dialog";
+import type { ResendResult } from "./resend-shared";
 
-/** An action the record would offer that waits for a backend, from its registry entry. */
-export interface WaitingAction {
-  title: string;
-  waitingFor: readonly { method: string; path: string; owner: string }[];
-}
+/**
+ * Resending, for an admin: offered for a notification that failed for good, with the action and
+ * the key this render minted; said to wait for a failure otherwise. Null for a role it is not for.
+ */
+export type ResendOffer =
+  | { kind: "offered"; action: WriteAction<ResendResult>; idempotencyKey: string }
+  | { kind: "not-failed" };
 
 export interface AdminNotificationViewProps {
   crumbs: readonly Crumb[];
   view: AdminNotificationViewModel;
-  /** Resending, while it waits for its hardened route; null for a role it is not for. */
-  resend: WaitingAction | null;
+  resend: ResendOffer | null;
 }
 
 /**
  * One notification of the tenant the console looked up: its delivery record with the ids an
- * operator traces a delivery by, and what resending waits for. Read-only.
+ * operator traces a delivery by, and for an admin the resend of one that failed for good, with
+ * a reason the tenant's audit trail keeps.
  */
 export function AdminNotificationView({ crumbs, view, resend }: AdminNotificationViewProps) {
   const { detail } = view;
@@ -50,17 +55,28 @@ export function AdminNotificationView({ crumbs, view, resend }: AdminNotificatio
       </Link>
       <NotificationDetail detail={detail} fallbackHref={view.fallbackHref} showIds>
         {resend === null ? null : (
-          <Banner tone="info" title={t("adminNotifications.resendTitle", { title: resend.title })}>
-            <p>{t("adminNotifications.resendBody")}</p>
-            <ul data-slot="resend-awaits" className="mt-1 flex flex-col gap-0.5">
-              {resend.waitingFor.map((item) => (
-                <li key={`${item.method} ${item.path}`}>
-                  <code className="font-mono text-xs">{`${item.method} ${item.path}`}</code> (
-                  {item.owner})
-                </li>
-              ))}
-            </ul>
-          </Banner>
+          <section
+            aria-labelledby="notification-resend"
+            className="flex flex-col gap-2"
+            data-slot="resend-section"
+          >
+            <h2 id="notification-resend" className="text-base font-semibold text-fg">
+              {t("adminNotifications.resend.heading")}
+            </h2>
+            {resend.kind === "offered" ? (
+              <ResendDialog
+                action={resend.action}
+                tenantId={view.tenantId}
+                notificationId={detail.id}
+                maskedAddress={detail.to}
+                idempotencyKey={resend.idempotencyKey}
+              />
+            ) : (
+              <p className="text-sm text-fg-muted" data-slot="resend-not-failed">
+                {t("adminNotifications.resend.onlyFailed", { state: detail.stateLabel })}
+              </p>
+            )}
+          </section>
         )}
       </NotificationDetail>
     </div>

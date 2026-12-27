@@ -1,4 +1,5 @@
 import en from "./messages/en.json";
+import hi from "./messages/hi.json";
 
 /**
  * Typed message lookup with `{name}` interpolation. English is the source of truth
@@ -14,8 +15,8 @@ export type Translator = (key: MessageKey, vars?: Vars) => string;
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALES: readonly Locale[] = ["en", "hi"];
 
-/** Partial locale files register here; hi.json joins when the Hindi wording exists. */
-const OVERRIDES: Readonly<Record<Locale, Partial<Messages>>> = { en: {}, hi: {} };
+/** Partial locale files register here; hi.json carries draft Hindi strings with English fallback. */
+const OVERRIDES: Readonly<Record<Locale, Partial<Messages>>> = { en: {}, hi };
 
 export const messages: Messages = en;
 

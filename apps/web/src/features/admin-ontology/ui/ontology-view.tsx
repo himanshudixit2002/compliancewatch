@@ -16,13 +16,18 @@ import type { KeyValueItem } from "@compliancewatch/ui";
 import type { Crumb } from "@/shared/config/nav";
 import { t } from "@/shared/i18n";
 import { Breadcrumbs } from "@/shared/ui/breadcrumbs";
-import type { AttributeRow, LevelSection, OntologyBrowserView, UsageNote } from "../model/browser";
+import type {
+  AttributeRow,
+  AttributeUsageView,
+  LevelSection,
+  OntologyBrowserView,
+} from "../model/browser";
 
 export interface OntologyViewProps {
   title: string;
   crumbs: readonly Crumb[];
   view: OntologyBrowserView;
-  usage: UsageNote;
+  usage: AttributeUsageView;
 }
 
 function Muted({ children }: { children: string }) {
@@ -79,7 +84,30 @@ function OperatorsCell({ row }: { row: AttributeRow }) {
   return <code className="font-mono text-xs text-fg">{row.operators.join(", ")}</code>;
 }
 
-function LevelTable({ section }: { section: LevelSection }) {
+function UsageCell({ rowKey, usage }: { rowKey: string; usage: AttributeUsageView }) {
+  const counts = usage.byKey[rowKey];
+  if (counts === undefined) {
+    return <Muted>{t("ontology.usage.none")}</Muted>;
+  }
+  return (
+    <div className="flex flex-col gap-0.5 text-xs" data-slot={`usage-${rowKey}`}>
+      <span>
+        {t("ontology.usage.counts", {
+          known: counts.known,
+          unsure: counts.unsure,
+          notApplicable: counts.notApplicable,
+        })}
+      </span>
+      <Muted>
+        {counts.ruleKeys.length === 0
+          ? t("ontology.usage.noRulesUsing")
+          : t("ontology.usage.rules", { count: counts.ruleKeys.length })}
+      </Muted>
+    </div>
+  );
+}
+
+function LevelTable({ section, usage }: { section: LevelSection; usage: AttributeUsageView }) {
   const headingId = `ontology-level-${section.level}`;
   return (
     <section aria-labelledby={headingId} data-level={section.level} className="flex flex-col gap-3">
@@ -96,6 +124,7 @@ function LevelTable({ section }: { section: LevelSection }) {
             <TableHead>{t("ontology.column.question")}</TableHead>
             <TableHead>{t("ontology.column.values")}</TableHead>
             <TableHead>{t("ontology.column.operators")}</TableHead>
+            <TableHead>{t("ontology.column.usage")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -112,6 +141,9 @@ function LevelTable({ section }: { section: LevelSection }) {
               </TableCell>
               <TableCell className="align-top whitespace-normal">
                 <OperatorsCell row={row} />
+              </TableCell>
+              <TableCell className="min-w-44 align-top whitespace-normal">
+                <UsageCell rowKey={row.key} usage={usage} />
               </TableCell>
             </TableRow>
           ))}
@@ -161,17 +193,19 @@ export function OntologyView({ title, crumbs, view, usage }: OntologyViewProps) 
         breadcrumbs={<Breadcrumbs crumbs={crumbs} />}
       />
       <KeyValue items={facts} aria-label={t("ontology.facts")} />
-      <Banner tone="info" title={t("ontology.usageTitle", { title: usage.title })}>
-        <p>{t("ontology.usageBody")}</p>
-        <ul data-slot="usage-awaits" className="mt-1 flex flex-col gap-0.5">
-          {usage.waitingFor.map((item) => (
-            <li key={`${item.method} ${item.path}`}>
-              <code className="font-mono text-xs">{`${item.method} ${item.path}`}</code> (
-              {item.owner})
-            </li>
-          ))}
-        </ul>
-      </Banner>
+      {usage.unavailable.length === 0 ? null : (
+        <Banner
+          tone="warning"
+          title={t("ontology.usage.unavailableTitle")}
+          data-slot="usage-unavailable"
+        >
+          <ul>
+            {usage.unavailable.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </Banner>
+      )}
       {view.unsupported.length > 0 ? (
         <Banner tone="warning" title={t("ontology.unsupportedTitle")}>
           {t("ontology.unsupportedBody", { keys: view.unsupported.join(", ") })}
@@ -180,7 +214,9 @@ export function OntologyView({ title, crumbs, view, usage }: OntologyViewProps) 
       {view.sections.length === 0 ? (
         <EmptyState title={t("ontology.emptyTitle")} body={t("ontology.emptyBody")} />
       ) : (
-        view.sections.map((section) => <LevelTable key={section.level} section={section} />)
+        view.sections.map((section) => (
+          <LevelTable key={section.level} section={section} usage={usage} />
+        ))
       )}
     </div>
   );

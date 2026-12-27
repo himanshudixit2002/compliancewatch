@@ -97,4 +97,35 @@ describe("NotificationsGateway", () => {
     const missing = await gateway.business("00000000-0000-4000-8000-0000000000ff");
     expect(!missing.ok && missing.error.kind).toBe("not_found");
   });
+
+  it("resends a failed notification with idempotency key, bearer and tenant override", async () => {
+    const key = "00000000-0000-4000-8000-0000000000bb";
+    const fake = fakeFetch([
+      {
+        method: "POST",
+        path: `/v1/notification/notifications/${NOTIFICATION_ID}/resend`,
+        status: 202,
+        headers: { "idempotent-replayed": "true" },
+        body: notificationDto({ state: "queued" }),
+      },
+    ]);
+    const admin: ClientPrincipal = {
+      userId: "00000000-0000-4000-8000-0000000000a3",
+      tenantId: TENANT,
+      tenantKind: "internal",
+      roles: ["admin"],
+      cwToken: "tok-admin",
+    };
+    const res = await notificationsGateway({
+      session: admin,
+      tenantId: OTHER_TENANT,
+      fetchImpl: fake.fetchImpl,
+    }).resend(NOTIFICATION_ID, { reason: "Example resend reason" }, { "Idempotency-Key": key });
+    expect(res.ok && res.value.replayed).toBe(true);
+    expect(res.ok && res.value.value.state).toBe("queued");
+    expect(fake.requests[0]?.headers[TENANT_HEADER]).toBe(OTHER_TENANT);
+    expect(fake.requests[0]?.headers.authorization).toBe("Bearer tok-admin");
+    expect(fake.requests[0]?.headers["idempotency-key"]).toBe(key);
+    expect(fake.requests[0]?.body).toEqual({ reason: "Example resend reason" });
+  });
 });

@@ -100,7 +100,16 @@ export function AskForm({ action, businessId, nodes }: AskFormProps) {
   const [question, setQuestion] = useState("");
   const outcomeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (asked.count > 0) outcomeRef.current?.focus();
+    if (asked.count > 0) {
+      outcomeRef.current?.focus();
+      if (asked.state.status === "ok" && asked.state.value !== undefined) {
+        window.dispatchEvent(
+          new CustomEvent("cw:ask-answer", {
+            detail: { question: asked.state.value.question, answer: asked.state.value.text },
+          }),
+        );
+      }
+    }
   }, [asked]);
   const { state } = asked;
   const fieldError = (name: string) =>

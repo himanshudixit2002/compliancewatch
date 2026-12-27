@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import type { Route } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   DevSignInForm,
@@ -83,31 +85,105 @@ export default async function SignInPage({
   if (method === "dev") {
     const seed = await seedState();
     return (
-      <div className="flex flex-col gap-6">
-        <DevSignInForm
-          action={signIn}
-          options={signInFormOptions()}
-          next={nextPath === "" ? undefined : nextPath}
-          seededTenantId={seed?.tenantId ?? null}
-          notice={notice}
-        />
-        <MethodLinks links={links} />
+      <div className="mx-auto grid max-w-4xl gap-8 py-4 lg:grid-cols-12 lg:items-start">
+        <div className="flex flex-col gap-5 rounded-lg border border-line bg-surface-raised p-6 lg:col-span-7">
+          <DevSignInForm
+            action={signIn}
+            options={signInFormOptions()}
+            next={nextPath === "" ? undefined : nextPath}
+            seededTenantId={seed?.tenantId ?? null}
+            notice={notice}
+          />
+          <div className="border-t border-line pt-4">
+            <MethodLinks links={links} />
+            <p className="mt-2 text-sm text-fg-muted">
+              <Link
+                href={"/sign-in/sso" as Route}
+                className="font-medium text-primary hover:underline"
+              >
+                Sign in with enterprise SSO
+              </Link>
+            </p>
+          </div>
+        </div>
+        <aside className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-6 lg:col-span-5">
+          <h2 className="text-sm font-semibold text-fg">One workspace per role</h2>
+          <p className="text-sm leading-relaxed text-fg-muted">
+            Sign in with a business account to track dated obligations, a CA firm account to oversee
+            client registrations, or an internal regulatory role to review rule changes and evals.
+          </p>
+          <dl className="flex flex-col gap-2 border-t border-line pt-3 text-xs text-fg-muted">
+            <div className="flex justify-between gap-2">
+              <dt className="font-medium text-fg">Audit trails</dt>
+              <dd>Reason-checked &amp; tenant-scoped</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-medium text-fg">MFA</dt>
+              <dd>Enforced for admin, keys &amp; webhooks</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-medium text-fg">Data rights</dt>
+              <dd>Self-service export &amp; erasure</dd>
+            </div>
+          </dl>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-3 text-xs">
+            <Link href={"/legal/privacy-notice" as Route} className="text-primary hover:underline">
+              Privacy notice
+            </Link>
+            <Link
+              href={"/legal/terms-of-service" as Route}
+              className="text-primary hover:underline"
+            >
+              Terms of service
+            </Link>
+            <Link
+              href={"/legal/whatsapp-consent" as Route}
+              className="text-primary hover:underline"
+            >
+              WhatsApp consent
+            </Link>
+          </div>
+        </aside>
       </div>
     );
   }
   return (
-    <SignInForm
-      method={method}
-      startPhone={startPhoneSignIn}
-      verifyCode={verifyPhoneCode}
-      sendEmail={sendEmailLink}
-      fields={SIGN_IN_FIELDS}
-      next={nextPath === "" ? undefined : nextPath}
-      notice={notice}
-      otherMethods={links}
-      devNotice={provider.value.name === "fake"}
-      resendAfterSeconds={RESEND_AFTER_SECONDS}
-      codeLength={OTP_LENGTH}
-    />
+    <div className="mx-auto grid max-w-4xl gap-8 py-4 lg:grid-cols-12 lg:items-start">
+      <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface-raised p-6 lg:col-span-7">
+        <SignInForm
+          method={method}
+          startPhone={startPhoneSignIn}
+          verifyCode={verifyPhoneCode}
+          sendEmail={sendEmailLink}
+          fields={SIGN_IN_FIELDS}
+          next={nextPath === "" ? undefined : nextPath}
+          notice={notice}
+          otherMethods={links}
+          devNotice={provider.value.name === "fake"}
+          resendAfterSeconds={RESEND_AFTER_SECONDS}
+          codeLength={OTP_LENGTH}
+        />
+        <p className="border-t border-line pt-3 text-sm text-fg-muted">
+          <Link href={"/sign-in/sso" as Route} className="font-medium text-primary hover:underline">
+            Sign in with enterprise SSO
+          </Link>
+        </p>
+      </div>
+      <aside className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-6 text-sm text-fg-muted lg:col-span-5">
+        <h2 className="font-semibold text-fg">Passwordless by default</h2>
+        <p className="leading-relaxed">
+          We send a one-time verification code to your phone or a single-use sign-in link to your
+          email address.
+        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-3 text-xs">
+          <Link href={"/legal/privacy-notice" as Route} className="text-primary hover:underline">
+            Privacy notice
+          </Link>
+          <Link href={"/legal/terms-of-service" as Route} className="text-primary hover:underline">
+            Terms of service
+          </Link>
+        </div>
+      </aside>
+    </div>
   );
 }

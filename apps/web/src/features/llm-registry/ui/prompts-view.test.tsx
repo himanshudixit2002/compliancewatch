@@ -25,10 +25,7 @@ describe("PromptsView", () => {
     expect(container.querySelector("[data-prompt='example.prompt@1']")?.textContent).toContain("3");
     expect(screen.getByText("No eval case")).toBeDefined();
     expect(screen.getByRole("button", { name: "Copy the hash of example.prompt@1" })).toBeDefined();
-    expect(screen.getByText("Prompt and model edits: not offered")).toBeDefined();
-    expect(container.querySelector("[data-slot='edit-awaits']")?.textContent).toContain(
-      "PUT /v1/llm-gateway/prompts/{name}",
-    );
+    expect(screen.queryByText("Prompt and model edits: not offered")).toBeNull();
     expect(await runAxe(container)).toHaveNoViolations();
   });
 

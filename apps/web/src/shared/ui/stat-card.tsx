@@ -30,7 +30,7 @@ export function StatCard({ label, value, tone = "neutral", hint, className }: St
     >
       <dl className="flex flex-col gap-1">
         <dt className="text-sm text-fg-muted">{label}</dt>
-        <dd className="text-2xl font-semibold text-fg">{value}</dd>
+        <dd className="text-2xl font-semibold tabular-nums text-fg">{value}</dd>
       </dl>
       {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
     </Card>

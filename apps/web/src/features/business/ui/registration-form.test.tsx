@@ -153,4 +153,35 @@ describe("RegistrationForm", () => {
     expect(screen.getByText("Example refusal.")).toBeDefined();
     expect(screen.getByText("The GSTIN was not added")).toBeDefined();
   });
+
+  it("links to billing when profile refuses with profile-plan-limit-reached", async () => {
+    const user = userEvent.setup();
+    const action = vi.fn(async (): Promise<ActionState<RegistrationFormResult>> => ({
+      status: "error",
+      problem: {
+        type: "urn:compliancewatch:problem:profile-plan-limit-reached",
+        title: "Plan limit reached",
+        correlationId: "00000000-0000-4000-8000-000000000002",
+      },
+      formErrors: ["Registration limit reached."],
+    }));
+    render(
+      <RegistrationForm
+        action={action}
+        businessId={BUSINESS_ID}
+        businessName="Example business"
+        pan="ABCDE1234F"
+        idempotencyInput={<input type="hidden" name="idempotency_key" value={KEY} />}
+        fields={REGISTRATION_FIELDS}
+        againHref="/b/x/profile"
+        billingHref="/settings/billing"
+      />,
+    );
+    await user.type(screen.getByRole("textbox", { name: /GSTIN/ }), "27ABCDE1234F1Z5");
+    await user.click(screen.getByRole("button", { name: "Add the GSTIN" }));
+    const link = await waitFor(() =>
+      screen.getByRole("link", { name: "See your plan and registrations" }),
+    );
+    expect(link.getAttribute("href")).toBe("/settings/billing");
+  });
 });

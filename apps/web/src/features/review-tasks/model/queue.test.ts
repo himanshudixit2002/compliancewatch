@@ -218,11 +218,8 @@ describe("queueView", () => {
 });
 
 describe("samplingNote", () => {
-  it("tells a reviewer or an admin what review sampling waits for, and nobody else", () => {
-    expect(samplingNote(["reviewer"])).toEqual({
-      title: "Review sampling",
-      waitingFor: expect.stringContaining("POST /v1/rulebook/review/samples") as string,
-    });
+  it("returns null once review sampling is live", () => {
+    expect(samplingNote(["reviewer"])).toBeNull();
     expect(samplingNote(["analyst"])).toBeNull();
   });
 });

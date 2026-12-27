@@ -1,3 +1,4 @@
+import type { Entitlements, EntitlementsDto } from "./types";
 import type {
   NewSubscription,
   Plan,
@@ -29,5 +30,14 @@ export function subscriptionFromDto(dto: SubscriptionDto): Subscription {
     status: dto.status,
     startedAt: dto.started_at,
     checkoutUrl: dto.checkout_url,
+  };
+}
+
+export function entitlementsFromDto(dto: EntitlementsDto): Entitlements {
+  return {
+    planKey: dto.plan_key,
+    status: dto.status,
+    limits: { registrations: dto.limits.registrations, seats: dto.limits.seats },
+    enforced: dto.enforced,
   };
 }

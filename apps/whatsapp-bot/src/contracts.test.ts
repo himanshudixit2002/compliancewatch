@@ -8,7 +8,12 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HttpConsentLedger, HttpPreferencesClient, HttpReceiptsClient } from "./clients.ts";
+import {
+  HttpConsentLedger,
+  HttpPreferencesClient,
+  HttpQaClient,
+  HttpReceiptsClient,
+} from "./clients.ts";
 
 interface Interaction {
   readonly description: string;
@@ -105,6 +110,15 @@ describe("consumer contract with notification", () => {
   });
 });
 
+describe("consumer contract with qa", () => {
+  it("the qa client sends the recorded tenant-scoped question request", async () => {
+    const { fetchImpl, pending } = replaying(load("qa"));
+    const qa = new HttpQaClient(BASE_URL, fetchImpl, null, "00000000-0000-4000-8000-0000000000a1");
+    expect(await qa.ask(NUMBER, "When is GSTR-3B due?")).toBe("Due on the 20th.");
+    expect(pending).toEqual([]);
+  });
+});
+
 describe("consumer contract with identity", () => {
   it("the consent ledger sends the recorded requests and reads the recorded answers", async () => {
     const { fetchImpl, pending } = replaying(load("identity"));
@@ -122,6 +136,15 @@ describe("consumer contract with identity", () => {
     await expect(
       wrongToken.record(NUMBER, true, "START", "wamid.contract.3", "en"),
     ).rejects.toThrow("consents: 401");
+    expect(pending).toEqual([]);
+  });
+});
+
+describe("consumer contract with qa", () => {
+  it("the qa client sends the recorded tenant-scoped question request", async () => {
+    const { fetchImpl, pending } = replaying(load("qa"));
+    const qa = new HttpQaClient(BASE_URL, fetchImpl, null, "00000000-0000-4000-8000-0000000000a1");
+    expect(await qa.ask(NUMBER, "When is GSTR-3B due?")).toBe("Due on the 20th.");
     expect(pending).toEqual([]);
   });
 });

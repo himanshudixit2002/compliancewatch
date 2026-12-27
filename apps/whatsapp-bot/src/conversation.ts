@@ -28,6 +28,7 @@ export interface Sender {
 }
 
 export interface QaClient {
+  readonly enabled?: boolean;
   ask(phone: string, question: string): Promise<string | null>;
 }
 
@@ -67,7 +68,13 @@ export async function handleInbound(message: InboundMessage, deps: Deps): Promis
   let body: string;
   switch (intent) {
     case "opt_out":
-      await deps.preferences.setOptIn(message.from, false, language);
+      try {
+        await deps.preferences.setOptIn(message.from, false, language);
+      } catch (error) {
+        log(
+          `whatsapp-bot: opt-out preference update failed for ${maskNumber(message.from)}: ${String(error)}`,
+        );
+      }
       try {
         await deps.consents.record(message.from, false, keyword, message.id, language);
       } catch (error) {
@@ -99,7 +106,12 @@ export async function handleInbound(message: InboundMessage, deps: Deps): Promis
         break;
       }
       const answer = message.text === null ? null : await deps.qa.ask(message.from, message.text);
-      body = answer ?? reply("not_connected", language);
+      body =
+        answer ??
+        reply(
+          deps.qa.enabled && message.text !== null ? "try_again_later" : "not_connected",
+          language,
+        );
     }
   }
   await deps.sender.sendText(message.from, body);

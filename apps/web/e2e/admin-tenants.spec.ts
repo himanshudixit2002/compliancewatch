@@ -86,8 +86,9 @@ test.describe("tenant admin", () => {
     await expect(page.getByRole("heading", { level: 1, name: seeded.name })).toBeVisible();
     await expect(page.locator("dl[aria-label='About this tenant']")).toContainText(tenantId);
     await expect(page.locator("[data-slot='tenant-users-read']")).toHaveCount(0);
-    await expect(page.locator("[data-planned='admin.tenant.impersonate']")).toContainText(
-      "POST /v1/identity/admin/impersonations",
+    await expect(page.getByRole("link", { name: "Manage impersonation sessions" })).toHaveAttribute(
+      "href",
+      `/admin/tenants/${tenantId}/impersonate`,
     );
     await expect(page.locator("table tr[data-user]")).toHaveCount(0);
     await checkA11y();

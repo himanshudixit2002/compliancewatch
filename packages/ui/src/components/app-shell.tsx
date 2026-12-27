@@ -80,7 +80,7 @@ export function NavLinks({
               aria-current={item.active ? "page" : undefined}
               aria-describedby={hintId}
               className={cn(
-                "block rounded-md px-3 py-2 text-sm font-medium text-fg-muted hover:bg-fg/5 hover:text-fg",
+                "block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-fg-muted hover:bg-fg/5 hover:text-fg",
                 item.active && "bg-surface text-fg",
               )}
             >
@@ -141,13 +141,16 @@ export function AppShell({
               </nav>
             </SheetContent>
           </Sheet>
-          <Link href={homeHref} className="text-base font-semibold text-fg">
+          <Link
+            href={homeHref}
+            className="shrink-0 whitespace-nowrap text-base font-semibold text-fg"
+          >
             {productName}
           </Link>
           <nav aria-label="Primary" className="hidden md:block">
             <NavLinks items={items} Link={Link} />
           </nav>
-          <div className="ml-auto flex items-center gap-2">{userMenu}</div>
+          <div className="ml-auto flex shrink-0 items-center gap-2">{userMenu}</div>
         </div>
       </header>
       <main

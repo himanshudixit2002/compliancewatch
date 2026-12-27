@@ -33,9 +33,7 @@ describe("registryFacts", () => {
     expect(facts.liveScreens.find((screen) => screen.id === "admin.llm.prompts")?.href).toBe(
       "/admin/llm/prompts",
     );
-    expect(facts.awaited.map((item) => `${item.method} ${item.path}`)).toContain(
-      "PUT /v1/llm-gateway/prompts/{name}",
-    );
+    expect(facts.awaited).toEqual([]);
   });
 
   it("links only a page without parameters and counts a route once", () => {

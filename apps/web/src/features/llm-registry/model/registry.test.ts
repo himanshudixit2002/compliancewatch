@@ -43,12 +43,9 @@ describe("modelRows", () => {
 });
 
 describe("editNote", () => {
-  it("says what prompt and model edits wait for, from the registry", () => {
+  it("reports no awaited prompt or model edit routes once they are live", () => {
     const note = editNote();
     expect(note.title).toBe("Prompt and model edits");
-    expect(note.waitingFor.map((item) => `${item.method} ${item.path}`)).toEqual([
-      "PUT /v1/llm-gateway/prompts/{name}",
-      "PUT /v1/llm-gateway/models/{feature}",
-    ]);
+    expect(note.waitingFor).toEqual([]);
   });
 });

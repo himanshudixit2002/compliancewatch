@@ -1,5 +1,11 @@
 import type { Tone } from "@compliancewatch/ui";
-import type { Page, PipelineSource, SourceEdit, StoredDocument } from "@/entities/pipeline/types";
+import type {
+  NewSource,
+  Page,
+  PipelineSource,
+  SourceEdit,
+  StoredDocument,
+} from "@/entities/pipeline/types";
 import { hrefFor, screenById } from "@/shared/config/screens";
 import { t, type MessageKey } from "@/shared/i18n";
 import type { FieldErrors } from "@/shared/lib/action-state";
@@ -7,6 +13,7 @@ import { formatDate, formatDateTime } from "@/shared/lib/dates";
 import { withQuery } from "@/shared/lib/url";
 import { documentTypeLabel } from "@/shared/ui/pipeline";
 import {
+  ADD_SOURCE_FIELDS,
   CADENCE_MAX_SECONDS,
   CADENCE_MIN_SECONDS,
   CHECKED,
@@ -436,6 +443,58 @@ export function changedMeanwhileText(setting: SettingKey, live: PipelineSource):
     case "parameters":
       return t(MEANWHILE.parameters, { value: JSON.stringify(live.parameters) });
   }
+}
+
+const NEW_SOURCE_KEY = /^[a-z][a-z0-9_]{0,62}$/;
+const ADAPTER_TYPE_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+
+export type ParsedNewSource =
+  { ok: true; source: NewSource; reason: string } | { ok: false; fieldErrors: FieldErrors };
+
+/** Parses the add-source form against the pipeline's SourceIn bounds. */
+export function parseNewSource(formData: FormData): ParsedNewSource {
+  const errors: Record<string, string[]> = {};
+  const key = textOf(formData, ADD_SOURCE_FIELDS.key).trim();
+  if (!NEW_SOURCE_KEY.test(key)) {
+    errors[ADD_SOURCE_FIELDS.key] = [t("adminSources.add.errorKey")];
+  }
+  const name = textOf(formData, ADD_SOURCE_FIELDS.name).trim();
+  if (name === "" || name.length > NAME_MAX_LENGTH) {
+    errors[ADD_SOURCE_FIELDS.name] = [t("adminSources.error.name", { max: NAME_MAX_LENGTH })];
+  }
+  const adapterType = textOf(formData, ADD_SOURCE_FIELDS.adapterType).trim();
+  if (!ADAPTER_TYPE_KEY.test(adapterType)) {
+    errors[ADD_SOURCE_FIELDS.adapterType] = [t("adminSources.add.errorAdapter")];
+  }
+  const cadenceInput = textOf(formData, ADD_SOURCE_FIELDS.cadence).trim();
+  const cadence = /^\d+$/.test(cadenceInput) ? Number(cadenceInput) : Number.NaN;
+  if (!(cadence >= CADENCE_MIN_SECONDS && cadence <= CADENCE_MAX_SECONDS)) {
+    errors[ADD_SOURCE_FIELDS.cadence] = [
+      t("adminSources.error.cadence", { min: CADENCE_MIN_SECONDS, max: CADENCE_MAX_SECONDS }),
+    ];
+  }
+  const parameters = jsonObject(textOf(formData, ADD_SOURCE_FIELDS.parameters));
+  if (parameters === null) {
+    errors[ADD_SOURCE_FIELDS.parameters] = [t("adminSources.error.parameters")];
+  }
+  const reason = reasonOf(formData, ADD_SOURCE_FIELDS.reason);
+  if (!reason.ok) Object.assign(errors, reason.fieldErrors);
+  if (Object.keys(errors).length > 0 || !reason.ok || parameters === null) {
+    return { ok: false, fieldErrors: errors };
+  }
+  return {
+    ok: true,
+    source: {
+      key,
+      name,
+      adapterType,
+      cadenceSeconds: cadence,
+      enabled: textOf(formData, ADD_SOURCE_FIELDS.enabled) === CHECKED,
+      paused: textOf(formData, ADD_SOURCE_FIELDS.paused) === CHECKED,
+      parameters,
+    },
+    reason: reason.reason,
+  };
 }
 
 /** "the name and the cadence": the settings a change named, in words. */

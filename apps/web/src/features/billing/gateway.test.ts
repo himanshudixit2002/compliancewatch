@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TENANT_HEADER } from "@/server/api/client";
 import type { ClientPrincipal } from "@/server/api/services";
 import { resetEnvCache } from "@/server/env";
-import { PLAN_DTOS, subscriptionDto } from "@/test/billing-fixture";
+import { PLAN_DTOS, entitlementsDto, subscriptionDto } from "@/test/billing-fixture";
 import { fakeFetch } from "@/test/fake-fetch";
 import { billingGateway } from "./gateway";
 
@@ -75,5 +75,35 @@ describe("BillingGateway", () => {
       { "Idempotency-Key": REQUEST_UUID },
     );
     expect(!started.ok && started.error.kind).toBe("unavailable");
+  });
+
+  it("reads entitlements and counts active seats and GSTIN registrations", async () => {
+    const fake = fakeFetch([
+      {
+        method: "GET",
+        path: "/v1/identity/entitlements",
+        body: entitlementsDto({ enforced: true }),
+      },
+      {
+        method: "GET",
+        path: "/v1/identity/users",
+        body: { items: [{ status: "active" }, { status: "disabled" }], next_cursor: null },
+      },
+      {
+        method: "GET",
+        path: "/v1/businesses",
+        body: { items: [{ gstins: ["27ABCDE1234F1Z5", "29ABCDE1234F1Z1"] }], next_cursor: null },
+      },
+    ]);
+    const gw = billingGateway({ session: owner, fetchImpl: fake.fetchImpl });
+    const ent = await gw.entitlements();
+    expect(ent.ok && ent.value).toEqual({
+      planKey: "free",
+      status: "free",
+      limits: { registrations: 2, seats: 3 },
+      enforced: true,
+    });
+    const used = await gw.usage();
+    expect(used.ok && used.value).toEqual({ seats: 1, registrations: 2, registrationsCut: false });
   });
 });
